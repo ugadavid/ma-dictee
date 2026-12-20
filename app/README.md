@@ -2,6 +2,38 @@
 
 [Mission](../missions/MD-001.md) · [Rapport et captures](../reports/MD-001.md) · [Correctif MD-001a](../reports/MD-001a.md)
 
+## Vérifier l’insertion · MD-001c
+
+[Rapport, comparaisons et limites](../reports/MD-001c.md). Les défauts d’écriture sont injectés uniquement dans les tests. La version d’essai utilise un profil vierge à chaque lancement et garde My Tickets déconnecté. Depuis la racine du dépôt sous PowerShell, construire en Release dans un dossier distinct.
+
+```powershell
+dotnet build .\tests\Recette.csproj -c Release --artifacts-path .\obj\verification-c
+$recette = '.\obj\verification-c\bin\Recette\release\Recette.exe'
+& $recette --md001c
+& $recette --take-edges
+& $recette --checks
+& $recette --md001a
+& $recette
+& $recette --md001b
+Start-Process .\obj\verification-c\bin\MaDictee\release\MaDictee.exe -ArgumentList '--essai'
+```
+
+Les six commandes de recette doivent retourner 0. `--md001c` contrôle les cinq vues et les cinq relances. `--take-edges` couvre les sélections, l’annulation, les défauts de stockage et la confidentialité avec un récepteur éphémère sur 127.0.0.1. Les captures et profils de test vont dans `obj/recette` sous le dossier de travail. Utiliser uniquement des textes fictifs.
+
+Pour rejouer la comparaison, extraire la version de départ dans un répertoire neuf et y copier seulement le harnais de tests courant. Cette commande laisse la branche de travail intacte. La suite doit cette fois retourner **1**, avec les dix faux succès.
+
+```powershell
+$base = Join-Path $PWD ('obj/temoin-' + [guid]::NewGuid())
+New-Item -ItemType Directory $base | Out-Null
+git archive --format=zip -o "$base/source.zip" 92a7b27e1d4d736e970c581ec3797a6acec01b29 app maquettes Directory.Build.targets
+Expand-Archive "$base/source.zip" -DestinationPath $base
+New-Item -ItemType Directory "$base/tests" | Out-Null
+Copy-Item tests/*.cs,tests/*.csproj "$base/tests"
+dotnet build "$base/tests/Recette.csproj" -c Release --artifacts-path "$base/build"
+Push-Location $base
+try { & .\build\bin\Recette\release\Recette.exe --md001c } finally { Pop-Location }
+```
+
 ## Diagnostic MD-001b
 
 [Convention et exemples](../docs/diagnostic.md) · [Rapport illustré](../reports/MD-001b.md)

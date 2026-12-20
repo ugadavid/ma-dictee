@@ -102,7 +102,8 @@ internal sealed class Diagnostics : IDisposable
             group = groups[key] = new((old?.Occurrences ?? 0)+1,old?.First ?? now,now);
         }
         var fact = new Fact(1,now,Product,session,id,source,op.View,op.Action,step,
-            step=="write" ? "verified" : expected,observed,elapsed,level,cause,op.Last,error,group);
+            step=="write" || (step=="protect" && op.Action=="take") ? "verified" : expected,
+            observed,elapsed,level,cause,op.Last,error,group);
         if (step=="finish") active.Remove(id);
         else op.Last = step;
         if (recent.Count==256) dropped = recent.Dequeue().stamp;

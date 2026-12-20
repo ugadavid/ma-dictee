@@ -22,7 +22,7 @@ function eraseText() {
   if (inMini && !dirty) saveCaret();
   stop();
   remember();
-  undoPoint.eraseContext = {
+  undoPoint.editContext = {
     direction: (inMini ? mEditor : editor).selectionDirection,
     miniScroll: mEditor.scrollTop
   };
@@ -33,9 +33,9 @@ function eraseText() {
   return true;
 }
 
-function restoreEraseContext(previous) {
-  if (!previous.eraseContext) return;
-  const { direction, miniScroll } = previous.eraseContext;
+function restoreEditContext(previous) {
+  if (!previous.editContext) return;
+  const { direction, miniScroll } = previous.editContext;
   for (const field of [editor, mEditor])
     field.setSelectionRange(previous.start, previous.end, direction);
   editor.scrollTop = previous.scroll;

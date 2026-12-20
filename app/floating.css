@@ -20,3 +20,10 @@
 
 /* La piste occupe déjà toute la largeur disponible dans ce panneau. */
 #settings #size { margin-inline: 0 }
+
+/* Laisser libres le micro, la poignée et les deux boutons de la Capsule. */
+#mini .miniToast.takeWarning { left:96px; right:12px; top:47px; max-width:none; min-height:72px;
+  display:flex; align-items:center }
+#mini.slim .miniToast.takeWarning { left:88px; right:94px; top:5px; min-height:66px;
+  padding:6px 9px; line-height:17px; text-align:center }
+#mini .miniToast.takeWarning[hidden] { display:none }

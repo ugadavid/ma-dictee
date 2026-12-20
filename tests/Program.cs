@@ -19,6 +19,8 @@ internal static partial class Program
         string[] diagnostic = ["studio-restart","reopen","mini-restart","reopen","floating","reopen",
             "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
+        if (args is ["--md001c"]) return TakeSuite();
+        if (args is ["--take-edges"]) return TakeEdges();
         if (args.Length == 0 || args is ["--md001a"] or ["--md001b"])
         {
             string name = "";
@@ -35,7 +37,8 @@ internal static partial class Program
             return failed == 0 ? 0 : 1;
         }
         if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
-            !(original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]))) return 2;
+            !(original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
+              TakePhases.Contains(args[0]) || EdgePhases.Contains(args[0]))) return 2;
         using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
         Console.SetOut(log);
         Console.SetError(log);
@@ -47,7 +50,7 @@ internal static partial class Program
             Directory.CreateDirectory(profile);
             File.WriteAllText(Path.Join(profile,"Logs"),"");
         }
-        using var receiver=args[0]=="manual"?new Receiver(Path.Join(profile,"receipts")):null;
+        using var receiver=args[0] is "manual" or "privacy-take"?new Receiver(Path.Join(profile,"receipts")):null;
         main = new Studio(profile,port:receiver?.Port??0);
         if (args[0] != "resume") main.ClientSize = new Size(929, 973);
         main.Shown += async (_, _) =>
@@ -66,6 +69,8 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if (TakePhases.Contains(args[0])) await VerifyTake(args[0]);
+                else if (EdgePhases.Contains(args[0])) await VerifyEdges(args[0],receiver,profile);
                 else if (args[0]=="burst") await Burst();
                 else if (receiver!=null) await Manual(receiver,profile);
                 else if (args[0]=="fault") await Faults();

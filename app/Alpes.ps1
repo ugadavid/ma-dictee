@@ -29,6 +29,7 @@ Replace-AlpsText 'clearTimeout(draftTimer)' 'draftTimer?.()'
 Replace-AlpsText 'draftTimer=setTimeout(' 'draftTimer=visibleTimeout('
 Replace-AlpsText 'clearTimeout(miniTimer)' 'miniTimer?.()'
 Replace-AlpsText 'miniTimer=setTimeout(' 'miniTimer=visibleTimeout('
+Replace-AlpsText 'function flash(text){' "function flash(text,warning=false){miniEl('miniToast').classList.toggle('takeWarning',warning);"
 # Une sélection peut évoluer dans Studio sans modification du texte.
 Replace-AlpsText "mEditor.onselect=mEditor.onblur=saveCaret;" "mEditor.onblur=saveCaret;"
 Replace-AlpsText "miniEl('miniCount').textContent=n+(n>1?' mots':' mot');" "if(!miniEl('miniCount').dataset.bad)miniEl('miniCount').textContent=n+(n>1?' mots':' mot');"
@@ -42,11 +43,29 @@ $start = $html.IndexOf('function beforeErase(){')
 $end = $html.IndexOf('function leaveDraft()', $start)
 $html = $html.Remove($start, $end-$start).Insert($start, (Get-Content -Raw "$PSScriptRoot/erase.js") + "`n")
 Replace-AlpsText 'stop();writeText(undoPoint);undoPoint=null;' 'stop();const previous=undoPoint;writeText(previous);undoPoint=null;'
-Replace-AlpsText "log('order','Modification annulée');changed();" "log('order','Modification annulée');changed();restoreEraseContext(previous);"
+Replace-AlpsText "log('order','Modification annulée');changed();" "log('order','Modification annulée');changed();restoreEditContext(previous);"
 # Protéger également un texte composé uniquement d'espaces lors de la
 # commande explicite, et réessayer cette écriture en attente à la fermeture.
 Replace-AlpsText 'if(!dirty||!editor.value.trim())return true;' 'if(!dirty||!editor.value||(!keepState&&!pendingDraft&&!editor.value.trim()))return true;'
-# Les fonctions d'origine restent les seules à modifier le document.
+# Garder le seuil et les phrases d'Alpes. Décider du résultat avant publication.
+$start = $html.IndexOf('    const phrase=phrases[orderNumber++%phrases.length];')
+$end = $html.IndexOf('  } else render();', $start)
+if ($start -lt 0 -or $end -lt $start) { throw 'Fin de prise Alpes introuvable' }
+$html = $html.Remove($start, $end-$start).Insert($start, "    return insertTake(phrases[orderNumber%phrases.length]);`n")
+Replace-AlpsText "  } else render();`n}`nfunction updateClock(" "  }`n  render();return {result:'short'};`n}`nfunction updateClock("
+Replace-AlpsText 'function beginTake(){' ((Get-Content -Raw "$PSScriptRoot/take.js") + "`nfunction beginTake(){")
+Replace-AlpsText 'function changed(){' 'function changed(){documentEdited();'
+Replace-AlpsText '  leaveDraft();' '  leaveDraft();documentEdited();'
+Replace-AlpsText 'function reinsert(t){' 'function reinsert(t){if(writingTake||!retryRecovery())return;'
+Replace-AlpsText 'format,miniScroll:mEditor.scrollTop};' 'format,direction:editor.selectionDirection,miniScroll:mEditor.scrollTop};'
+Replace-AlpsText 'editor.setSelectionRange(data.start,data.end);' 'editor.setSelectionRange(data.start,data.end,data.direction);'
+Replace-AlpsText 'mEditor.setSelectionRange(item.start,item.end);' 'mEditor.setSelectionRange(item.start,item.end,item.direction);'
+Replace-AlpsText 'editor.setSelectionRange(mEditor.selectionStart,mEditor.selectionEnd);' 'editor.setSelectionRange(mEditor.selectionStart,mEditor.selectionEnd,mEditor.selectionDirection);'
+Replace-AlpsText 'mEditor.setSelectionRange(editor.selectionStart,editor.selectionEnd);' 'mEditor.setSelectionRange(editor.selectionStart,editor.selectionEnd,editor.selectionDirection);'
+Replace-AlpsText 'if(mEditor.value!==editor.value){' 'if(!takeRecovery && mEditor.value!==editor.value){'
+Replace-AlpsText 'mEditor.readOnly=recording;' 'mEditor.readOnly=editor.readOnly=recording||!!takeRecovery;'
+Replace-AlpsText 'function saveSession(copy){' 'function saveSession(copy){if(writingTake||!retryRecovery())return;'
+Replace-AlpsText 'await navigator.clipboard.writeText(editor.value)' 'await navigator.clipboard.writeText(takeRecovery?.document.text??editor.value)'
 foreach ($fn in 'eraseText','prepareClose','restore','beginTake','endTake') {
     Replace-AlpsText "function $fn(" "function core_$fn("
 }
@@ -62,7 +81,7 @@ Replace-AlpsText "localStorage.setItem(storagePrefix+id,JSON.stringify(record));
 Replace-AlpsText "}catch{error.textContent='Stockage local indisponible ou plein." "}catch(e){trace(op,'finish',e?.name==='Mismatch'?'mismatch':'failed',e);error.textContent='Stockage local indisponible ou plein."
 Replace-AlpsText "current=record;dirty=false;finishDraft();" "current=record;dirty=false;finishDraft();trace(op,'finish','verified');"
 Replace-AlpsText "catch{report('Historique indisponible." "catch(e){trace(simulation,'archive','failed',e);report('Historique indisponible."
-Replace-AlpsText "await win.navigator.clipboard.writeText(source.value)" "await copyText(win,source.value)"
+Replace-AlpsText "await win.navigator.clipboard.writeText(source.value)" "await copyText(win,inside&&takeRecovery?takeRecovery.document.text:source.value)"
 Replace-AlpsText "await navigator.clipboard.writeText(" "await copyText(window,"
 Replace-AlpsText "function resumeDraft(item){" "function resumeDraft(item){const op=request('open');"
 Replace-AlpsText "draftPrefix+item.id)||'null');}catch{}" "draftPrefix+item.id)||'null');}catch(e){trace(op,'load','failed',e);}"

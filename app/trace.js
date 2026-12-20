@@ -41,6 +41,7 @@ function verifyRow(key,record){
     throw Object.assign(new Error(),{name:'Mismatch'});
 }
 function flushDraft(keepState=false){
+  if(writingTake||takeRecovery)return false;
   if(!dirty || !editor.value || (!pendingDraft && !keepState) || discarded)
     return core_flushDraft(keepState,null);
   const op=protection||request('draft');
@@ -50,6 +51,7 @@ function flushDraft(keepState=false){
   return ok;
 }
 function eraseText(){
+  if(writingTake||!retryRecovery())return false;
   const op=request('erase'), before=editor.value;
   protection=op;
   try{
@@ -63,7 +65,7 @@ function eraseText(){
 function prepareClose(id){
   protection=id?{id,action:'close',view:scene(),steps:[]}:null;
   try{
-    const ok=core_prepareClose();
+    const ok=!writingTake&&!takeRecovery&&core_prepareClose()&&!takeRecovery;
     trace(protection,'protect',ok?'verified':'refused');
     return id?{ok,steps:protection.steps}:ok;
   }finally{protection=null}
@@ -82,18 +84,20 @@ function restore(record){
   trace(op,'finish',current===record&&editor.value===record.text?'restored':'mismatch');
 }
 function beginTake(){
-  if(recording)return;
+  if(recording||writingTake||!retryRecovery())return;
+  clearTakeNotice();
   simulation=request('take');
   core_beginTake();
   trace(simulation,'simulate',recording?'simulating':'mismatch');
 }
 function endTake(){
   if(!recording)return;
-  const before=orderNumber;
-  core_endTake();
-  trace(simulation,'finish',recording?'mismatch':before===orderNumber?'short':
-    editor.value===mEditor.value?'inserted':'mismatch');
-  simulation=null;
+  const op=simulation;
+  try{
+    const {result,error,restored}=core_endTake();
+    if(restored!==undefined)trace(op,'protect',restored?'verified':'refused');
+    trace(op,'finish',result,error);
+  }finally{simulation=null}
 }
 function setFormat(next){
   const op=request('format');

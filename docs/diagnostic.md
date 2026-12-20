@@ -74,8 +74,10 @@ La chronologie attendue est request, write/pending, write/failed (par exemple Qu
 | save, open | 4 s | Relecture de l’enregistrement, puis valeur restaurée à l’ouverture |
 | copy | 5 s | Promesse acceptée, jamais de lecture du presse-papiers |
 | detach, dock, format | 4 s | État du DOM et, pour le flottant, visibilité WinForms, premier plan permanent et dimensions |
-| take | 600 s | État de simulation, insertion ou prise courte et cohérence des éditeurs |
+| take | 600 s | Avant publication, comparer le texte intégral attendu et le curseur de fin au contenu relu dans Studio puis dans le Mini synchronisé. Vérifier la restauration en cas d’écart. |
 | runtime, lifecycle | 5 s | Erreurs JS et promesses, processus WebView2, exception native et fin du lancement |
+
+Pour une prise simulée, `short` indique une durée inférieure à une seconde. `inserted` confirme le remplacement exact de la sélection, y compris si le texte résultant est identique. Un écart silencieux produit `finish/mismatch` de cause `inconsistent`, une exception produit `finish/failed` avec sa cause filtrée. Sur le même identifiant, `protect/verified` atteste la restauration et `protect/refused` indique qu’elle n’a pas été confirmée. Seule la fin en échec incrémente le groupe. Une insertion validée peut être suivie d’une panne d’archivage ou du secours, identifiable par `archive` ou l’opération `draft`. Texte, plage, fragment et contenu relu restent hors diagnostic, sans empreinte. [Recette MD-001c](../reports/MD-001c.md).
 
 Le contrôle tourne toutes les 500 ms sur le fil Windows, sauf la fermeture qui limite directement l’attente du script. Une réussite après la moitié du délai est lente. Une interface entièrement gelée peut aussi retarder le contrôle. Le temps est mesuré depuis l’arrivée de la demande chez l’hôte, pas depuis le contact physique. Le système ne confirme ni la lecture d’un pixel par l’utilisateur, ni le collage dans un logiciel tiers, ni la persistance physique après coupure de courant. Les événements natifs fatals restent fatals. Une perte avant démarrage du runtime échappe au journal.
 
