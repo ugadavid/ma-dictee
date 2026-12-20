@@ -155,3 +155,20 @@ Les faits techniques ne transportent ni titre, ni PID ou identifiant de fenêtre
 Depuis le flottant ou Ctrl+D dans Studio, la dernière cible examinée reste visible quand le diagnostic prend le focus. L’état de l’extension ChatGPT est indépendant du moteur vocal. En recette, les traces sont dans `%LOCALAPPDATA%\MaDictee\MD-003a\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`.
 
 Pour une même opération éphémère, repérer `target/chat`, puis `target/verified`, `archive/verified`, `method/composer` et `readback`. Le refus `composer_unavailable` invite à cliquer dans le message. Après `lost`, retrouver la prise dans l’historique. Après `unknown` ou `mismatch`, contrôler le brouillon avant toute copie. La reconnexion ne relance rien. Aucune conversation ni donnée de navigation dans ces faits. [Deux pannes discrètes reproduites](../reports/MD-003a/incident.md).
+
+## MD-003b · Liaison automatique
+
+Pour cette version, la recette écrit sous `%LOCALAPPDATA%\MaDictee\MD-003b\Logs`. Les traces ordinaires restent sous `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ouvrir le diagnostic avec Ctrl+D ou les points du flottant.
+
+| Événement | Ce qu’il établit |
+|---|---|
+| registration / verified | Manifeste et déclaration du compte relus. |
+| registration / conflict ou mismatch | Autre déclaration ou relecture incohérente. Garder la dictée interne. |
+| relay / verified | Échange aller-retour réussi. Aucune autorisation de dictée implicite. |
+| relay / disconnected | Session perdue. Aucune ancienne prise ne peut être rejouée. |
+| take / relay / pending | Préparation en cours, micro encore fermé. |
+| take / target / verified | Champ et point d’insertion confirmés pour ce geste. |
+| take / readback / verified | Effet attendu relu après stabilisation. |
+| registration / removed ou kept | Clé retirée ou retrait non confirmé. Ne pas modifier le registre à la main. |
+
+« Sans réponse » ne permet pas de déduire qu’une extension est absente. Revenir au champ du message, puis consulter **Premier usage dans ChatGPT** si nécessaire. [Cas de relecture contradictoire](../reports/MD-003b/incident.md).

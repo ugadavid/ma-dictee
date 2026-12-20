@@ -37,8 +37,17 @@ function bridge(t){
 
 async function run(phase){
   const guest=phase==='chatguest';
-  const t=await start(guest);
+  const reverse=process.argv.includes('--after');
   let link,studio;
+  if(reverse){
+    studio=spawn(exe,['--'+phase]);
+    // Attendre la demande de liaison de Studio, sans consommer son message.
+    await new Promise((resolve,reject)=>{
+      studio.stdout.once('readable',resolve);
+      studio.once('exit',()=>reject(Error('Arrêt prématuré de Studio')));
+    });
+  }
+  const t=await start(guest);
   try{
     if(t.blocked)throw Error('Composeur inaccessible');
     const page=t.a;
@@ -85,9 +94,10 @@ async function run(phase){
       async silent(){await t.isolated('globalThis.originalEdit=document.execCommand;document.execCommand=()=>true;true')},
       async rollback(){await page.evaluate(()=>window.testFault='rollback')},
       async search(){await page.locator('input[type=search]').focus()},
+      async closebrowser(){await t.context.close()},
       async cut(){link.stdin.end();await wait(350)}
     };
-    studio=spawn(exe,['--'+phase]);
+    studio??=spawn(exe,['--'+phase]);
     const exited=new Promise(resolve=>studio.on('exit',resolve));
     for await(const line of readline.createInterface({input:studio.stdout})){
       if(!Object.hasOwn(actions,line))throw Error('Commande de banc inattendue');

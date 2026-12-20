@@ -83,6 +83,7 @@ internal sealed partial class Studio : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        if(chrome!=null)CursorTarget.Listen();
         var start = Trace.Start("startup");
         try
         {
@@ -127,7 +128,6 @@ internal sealed partial class Studio : Form
                     ready = await View.ExecuteScriptAsync("typeof prepareClose==='function' && miniReady && !!editor && !!mMic")=="true";
                     Trace.Record(start,"finish",ready?"interactive":"mismatch",critical:!ready);
                     if(ready&&chrome!=null){
-                        CursorTarget.Listen();
                         Reply(new{kind="engines"});
                     }
                 }

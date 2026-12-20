@@ -80,6 +80,12 @@ internal static partial class Program
             await Take("");
             await TestPage("localVoice");
             await Check("Whisper","return feedback.text==='Inséré · ChatGPT'&&listItems(takePrefix).length===2");
+            if(phase=="chatlive"){
+                await TestPage("closebrowser");
+                for(int i=0;i<80&&main.CursorTarget.Chat.Pid!=0;i++)await Task.Delay(50);
+                Require(main.CursorTarget.Chat.Pid==0,"Fermeture de Chrome isolé détectée");
+                await Check("Aucune reprise","return !voiceTake&&listItems(takePrefix).length===2&&!editor.value");
+            }
         }else{
             await Check("Touche","directKey.value='F8';directKey.onchange();return true");
             await Until("directKey.nextSibling.textContent.includes('actif')");

@@ -2,12 +2,24 @@
   "manifest_version": 3,
   "name": "Ma Dictée · Écrire dans ChatGPT",
   "description": "Place une dictée dans le brouillon actif. Aucun envoi de message.",
-  "version": "0.3.1",
-  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsonVkfHZZxPudd3c/slhXwXujk+A8hWjz1R2L5K+jUu7U55xVYoMCa1TRqpmSlDUPt8mosEEJk4kKT+ao0/msmcC0ii0/DieDHKBk7a8mzHXKJMDuaCRGeudSh4nWZlqZ6E9AxXyKkdN0bkaEmKmHCR3z+JmaOKY6QpNVWFxr+7GOSoKJGd+Hz5E+txEay99W+yNgbolZluSgMlO6q8sEmFf3lvd0qd4V0WyDYe71oP4yysSa1cv1iE3eKEtcZH9/rgAsQKTTCWDbeQ9OubMNTe5y+QIxQRHzBRgzuCCwTRtMAwIjzWoX527G2WkZQxP3wR6Fbg4M8MrAWC1AV0fywIDAQAB",
-  "permissions": ["nativeMessaging"],
-  "action": {"default_title": "Relier à Ma Dictée ou couper la liaison"},
-  "background": {"service_worker": "worker.js"},
+  "version": "0.3.2",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAme9JTMh3vFjRxdDTf2aJMetJOjPGVSN79z6q1/iQomD+vZPaOncESo22Vt8sCqtBPYX/cdh8jZ+hwhlGLtHnRYFRzlLnX8w91BqkobRvRPmZf/5xpnESLBilQNyQ8YTrbomEBDa2lGCfEt1fMx5wlYvZbBVhuAbYPUZnOJaHTAL35qYWCNiAT0xrD5mbiI6IM2VK+387pamILqtGNn2mp4zS2bfLSRXC1sOHRWcfhe7w0whatP3skrz/T4i5wdM3FPl8pNYTnnvAMMsp0TTZH9gs66KKU3kvxMz1jWk7X1VDAqyj6U0fuUrkKgEhXcGhwJf7pydnZsVwOi3ntgAFMQIDAQAB",
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  },
   "content_scripts": [
-    {"matches": ["https://chatgpt.com/*"], "js": ["composer.js", "content.js"], "run_at": "document_idle"}
+    {
+      "matches": [
+        "https://chatgpt.com/*"
+      ],
+      "js": [
+        "composer.js",
+        "content.js"
+      ],
+      "run_at": "document_idle"
+    }
   ]
 }

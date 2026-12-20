@@ -12,11 +12,22 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
     bool probing;
     long nextProbe;
     string examined="none";
+    internal ChatHost? Host;
     internal void Listen(){
-        Chat.Disconnected+=()=>{if(shot?.Target.Kind=="chat")Drop();};
-        _=Chat.Listen();
+        Chat.Disconnected+=()=>{
+            if(disposed)return;
+            if(shot?.Target.Kind=="chat")Drop();
+            trace.Record(trace.Start("relay"),"finish","disconnected");
+        };
+        Chat.Connected+=()=>trace.Record(trace.Start("relay"),"finish","verified");
+        if(Host==null){_=Chat.Listen();return;}
+        var id=trace.Start("registration");
+        string result=Host.Publish();
+        trace.Record(id,"finish",result,cause:result switch{
+            "verified"=>"none","conflict"=>"foreign_host","mismatch"=>"registration_readback",_=>"host_unavailable"});
+        if(result=="verified")_=Chat.Listen();
     }
-    internal object Diagnosis()=>new {enabled,examined,connected=Chat.Pid!=0};
+    internal object Diagnosis()=>new {enabled,examined,connected=Chat.Pid!=0,registration=Host?.Status};
     sealed record Shot(Guid Id,Identity Target,Slice Sample,string? Previous);
     sealed record Receipt(Identity Target,int Caret,string Fragment){
         internal readonly long Stamp=Environment.TickCount64;
@@ -133,9 +144,25 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
     {
         if(!enabled||Busy||foreground==0){reply(new{kind="aim",id,ok=false});return;}
         acquiring=id;
+        // Les horloges de Chrome et Windows ont des granularités différentes.
+        // Avancer la borne de stabilité vers le passé évite une date future.
+        long since=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()-20,start=Environment.TickCount64;
+        bool waiting=false;
         int guard=epoch;
         try{
             var t=Current(Browser.Pid,Chat.Pid);
+            if(t==null&&Chat.Pid==0&&Host?.Status=="verified"&&ForegroundFamily()=="chrome"){
+                waiting=true;
+                var root=GetForegroundWindow();
+                trace.Record(id,"relay","pending");
+                reply(new{kind="preparing",id});
+                while(Chat.Pid==0&&Environment.TickCount64-start<1900&&guard==epoch&&enabled)
+                    await Task.Delay(25);
+                if(guard!=epoch||!enabled||GetForegroundWindow()!=root||Environment.TickCount64-start>=1900)return;
+                t=Current(Browser.Pid,Chat.Pid);
+                if(t?.Kind!="chat")return;
+                trace.Record(id,"relay","verified");
+            }
             if(t==null){trace.Record(id,"target","refused",cause:"unsupported");return;}
             trace.Record(id,"target",t.Kind);
             if(last?.Target!=t){Drop();guard=epoch;}
@@ -143,8 +170,11 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
                 changes=SetWinEventHook(0x8001,0x8014,0,notify!,(uint)t.Pid,0,0);
                 if(changes==0)return;
             }
-            var b=t.Kind switch{"chat"=>await Chat.Aim(id),"web"=>await Browser.Aim(id),_=>Read(t)};
+            var b=t.Kind switch{"chat"=>await Chat.Aim(id,since),"web"=>await Browser.Aim(id),_=>Read(t)};
             if(t.Kind=="chat"&&b==null){trace.Record(id,"target","refused",cause:"composer_unavailable");return;}
+            if(t.Kind=="chat"&&(await Chat.Probe(id)!="ready"||Environment.TickCount64-start>2600)){
+                await Chat.Forget(id);return;
+            }
             if(!enabled||b==null||epoch!=guard||Current(Browser.Pid,Chat.Pid)!=t)return;
             string? previous=null;
             if(last is {} r&&b.Start==b.End&&b.End==r.Caret&&
@@ -158,7 +188,11 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         }catch(Exception e) when(e is not OutOfMemoryException){ }
         finally{
             acquiring=Guid.Empty;
-            if(shot?.Id!=id&&!disposed){Drop();reply(new{kind="aim",id,ok=false});}
+            if(shot?.Id!=id&&!disposed){
+                if(Chat.Pid!=0)_=Chat.Forget(id);
+                if(waiting)trace.Record(id,"relay","refused",cause:Chat.Pid==0?"no_response":"target_changed");
+                Drop();reply(new{kind="aim",id,ok=false,waiting});
+            }
         }
     }
 
@@ -241,6 +275,11 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         disposed=true;
         Enable(false);
         monitor.Dispose();
+        if(Host!=null){
+            var id=trace.Start("registration");
+            bool removed=Host.Withdraw();
+            trace.Record(id,"finish",removed?"removed":"kept",cause:removed?"none":"withdraw_unconfirmed");
+        }
         Chat.Dispose();
         Browser.Dispose();
     }

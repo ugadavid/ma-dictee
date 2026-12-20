@@ -11,6 +11,7 @@ internal static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--registration"])return Registration();
         if(args is ["--pipe-test",var chromeId]&&int.TryParse(chromeId,out int pid)){
             try{return ChatLink.Forward(pid).GetAwaiter().GetResult();}catch{return 2;}
         }

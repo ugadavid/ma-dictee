@@ -12,8 +12,8 @@ namespace MaDictee;
 // n'accepte qu'une copie du même fichier, dans la même session utilisateur.
 internal sealed class ChatLink:IDisposable
 {
-    internal const string Origin="chrome-extension://dajnglkcencapdamolnmhafaikakakgb/";
-    static readonly string Name="MaDictee.Chat.031."+Convert.ToHexString(
+    internal const string Origin="chrome-extension://lmkghllhebagjhcbpgekpipeodagkpof/";
+    static readonly string Name="MaDictee.Chat.032."+Convert.ToHexString(
         System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(Environment.ProcessPath!)))[..24];
     [DllImport("kernel32.dll")] static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe,out int pid);
     [DllImport("kernel32.dll")] static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe,out int pid);
@@ -40,7 +40,9 @@ internal sealed class ChatLink:IDisposable
         try{
             if(!Console.IsInputRedirected||!Console.IsOutputRedirected)return 2;
             int pid=ChromeParent();
-            return pid>0?Forward(pid).GetAwaiter().GetResult():2;
+            if(pid<=0)return 2;
+            try{return Forward(pid).GetAwaiter().GetResult();}
+            finally{ChatHost.AfterRelay();}
         }catch{return 2;}
     }
     internal static async Task<int> Forward(int browserPid){
@@ -61,13 +63,13 @@ internal sealed class ChatLink:IDisposable
         readonly string token=Guid.NewGuid().ToString("N");
         int seq;
         readonly SemaphoreSlim mutex=new(1,1);
-        internal async Task<JsonElement> Request(string op,Guid id,string? fragment){
+        internal async Task<JsonElement> Request(string op,Guid id,string? fragment,long? since=null){
             using var timeout=new CancellationTokenSource(2200);
             var ct=timeout.Token;
             await mutex.WaitAsync(ct);
             try{
                 long until=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()+1200;
-                var body=JsonSerializer.SerializeToUtf8Bytes(new{op,id,session=token,seq=++seq,until,fragment},Wire.Json);
+                var body=JsonSerializer.SerializeToUtf8Bytes(new{op,id,session=token,seq=++seq,until,fragment,since},Wire.Json);
                 await stream.WriteAsync(BitConverter.GetBytes(body.Length),ct);
                 await stream.WriteAsync(body,ct);
                 var header=new byte[4];
@@ -103,7 +105,7 @@ internal sealed class ChatLink:IDisposable
     Session? session;
     TaskCompletionSource? ended;
     internal int Pid{get;private set;}
-    internal event Action? Disconnected;
+    internal event Action? Disconnected,Connected;
     internal async Task Listen(){
         while(!stop.IsCancellationRequested){
             try{
@@ -121,6 +123,7 @@ internal sealed class ChatLink:IDisposable
                 session=active;
                 Pid=browser;
                 ended=new(TaskCreationOptions.RunContinuationsAsynchronously);
+                Connected?.Invoke();
                 while(!stop.IsCancellationRequested&&!ended.Task.IsCompleted&&!chrome.HasExited){
                     await Task.WhenAny(ended.Task,Task.Delay(2000,stop.Token));
                     if(!ended.Task.IsCompleted&&!stop.IsCancellationRequested)await active.Request("ping",Guid.Empty,null);
@@ -133,10 +136,10 @@ internal sealed class ChatLink:IDisposable
             if(!stop.IsCancellationRequested)await Task.Delay(250);
         }
     }
-    async Task<JsonElement> Ask(string op,Guid id,string? text=null){
+    async Task<JsonElement> Ask(string op,Guid id,string? text=null,long? since=null){
         var s=session??throw new IOException();
         try{
-            var answer=await s.Request(op,id,text);
+            var answer=await s.Request(op,id,text,since);
             if(session!=s)throw new IOException();
             return answer;
         }catch{if(s==session)ended?.TrySetResult();throw;}
@@ -145,8 +148,8 @@ internal sealed class ChatLink:IDisposable
         try{return (await Ask(id==Guid.Empty?"probe":"check",id)).GetProperty("state").GetString()!;}
         catch(Exception e) when(e is not OutOfMemoryException){return "lost";}
     }
-    internal async Task<NativeField.Slice?> Aim(Guid id){
-        var r=await Ask("aim",id);
+    internal async Task<NativeField.Slice?> Aim(Guid id,long since){
+        var r=await Ask("aim",id,since:since);
         if(r.GetProperty("state").GetString()!="armed")return null;
         return new(0,r.GetProperty("selected").GetBoolean()?1:0,0,r.GetProperty("left").GetString()!,"",r.GetProperty("right").GetString()!);
     }

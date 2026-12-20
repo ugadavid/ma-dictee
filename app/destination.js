@@ -74,6 +74,9 @@ function initDestination(){
         return;
     }
     if(!t?.external||d?.id!==t.op.id)return;
+    if(d.kind==='preparing'&&t.state==='aiming'){
+      byId('status').textContent=miniEl('miniStatus').textContent='Préparation…';return;
+    }
     if(d.kind==='lost'){
       t.lost=true;
       if(mode==='hold'&&recording&&t.state==='listening')stopVoice();
@@ -82,6 +85,10 @@ function initDestination(){
     if(d.kind==='aim'&&t.state==='aiming'){
       if(!d.ok){
         finishVoice('refused');
+        if(d.waiting){
+          showFeedback('Liaison à vérifier',true);
+          return engineOptions('Cible non confirmée · micro coupé',[['Diagnostic',showDiagnostic],['Fermer']]);
+        }
         if(fieldName==='click'||fieldName==='chat'){
           showFeedback('Clique dans le message',true);
           return engineOptions('Clique dans le message · micro coupé',[['Ma Dictée',()=>destination('internal')],['Fermer']]);

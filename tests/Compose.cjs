@@ -1,6 +1,6 @@
 // Aucun profil existant. Ce pilote ne connaît que ses deux pages fictives ou
 // la page d'accueil non connectée d'un navigateur lancé pour ce test.
-const {chromium}=require('../obj/MD003a/browser/node_modules/playwright-core');
+const {chromium}=require('../obj/MD003b/browser/node_modules/playwright-core');
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {randomUUID}=require('node:crypto');
 const {pathToFileURL}=require('node:url');
@@ -47,7 +47,7 @@ async function start(guest=false){
       document.addEventListener('submit',e=>{window.testSubmissions++;e.preventDefault()},true);
     });
     const {frameTree}=await c.send('Page.getFrameTree');
-    const {executionContextId:world}=await c.send('Page.createIsolatedWorld',{frameId:frameTree.frame.id,worldName:'MD003aBanc'});
+    const {executionContextId:world}=await c.send('Page.createIsolatedWorld',{frameId:frameTree.frame.id,worldName:'MD003bBanc'});
     async function isolated(expression){
       const r=await c.send('Runtime.evaluate',{contextId:world,expression,awaitPromise:true,returnByValue:true});
       if(r.exceptionDetails)throw Error('Contexte non disponible');
@@ -115,7 +115,7 @@ async function fixed(guest){
     if(t.blocked)throw Error('Composeur indisponible');
     const id=randomUUID();
     assert.ok(await t.select(),'Champ ou sélection');
-    const send=(op,fragment)=>t.invoke({op,id,fragment,until:Date.now()+1200});
+    const send=(op,fragment)=>t.invoke({op,id,fragment,since:Date.now(),until:Date.now()+1200});
     assert.equal((await send('aim')).state,'armed');
     assert.equal((await send('apply','Grenoble')).state,'verified');
     console.log('Effet vérifié');
@@ -126,7 +126,7 @@ async function fixed(guest){
       const multi="L’été à Grenoble ❤️ <3\nenvoyer, appuie sur Entrée <b>";
       const expected=before.replace('Lyon',multi);
       const next=randomUUID();
-      const step=op=>t.invoke({op,id:next,until:Date.now()+1200,fragment:op==='apply'?multi:undefined});
+      const step=op=>t.invoke({op,id:next,since:Date.now(),until:Date.now()+1200,fragment:op==='apply'?multi:undefined});
       assert.equal((await step('aim')).state,'armed');
       assert.equal((await step('apply')).state,'verified');
       await t.verify(expected,expected.indexOf(' demain.'));

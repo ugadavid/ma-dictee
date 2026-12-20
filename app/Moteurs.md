@@ -1,6 +1,6 @@
-# MD-003a · Dicter ici, dans ChatGPT
+# MD-003b · Ouvrir Ma Dictée, dicter, fermer
 
-La version 0.3.1 s’ouvre sur **Whisper** dans un profil vierge. La préférence mémorisée peut ouvrir le compagnon Chrome à la relance. Aucun moteur ne démarre le micro à l’ouverture. Aucun remplacement automatique en cas de panne.
+La version 0.3.2 s’ouvre sur **Whisper** dans un profil vierge. La préférence mémorisée peut ouvrir le compagnon Chrome à la relance. Aucun moteur ne démarre le micro à l’ouverture. Aucun remplacement automatique en cas de panne.
 
 | Moteur | Fonctionnement |
 |---|---|
@@ -9,7 +9,7 @@ La version 0.3.1 s’ouvre sur **Whisper** dans un profil vierge. La préférenc
 
 ## Dictée interne avec la Capsule
 
-1. Lancer **Ma Dictée MD-003a · Dicter dans ChatGPT**. Dans Studio, choisir **Bascule** et **Chrome**. Lire l’avertissement. Dans le compagnon, cliquer sur **Autoriser le microphone**, puis répondre à Chrome. L’autorisation ouvre et referme brièvement l’entrée. Le compagnon se réduit dès qu’il est prêt. Laisser Chrome ouvert.
+1. Lancer **Ma Dictée MD-003b · Liaison automatique**. Dans Studio, choisir **Bascule** et **Chrome**. Lire l’avertissement. Dans le compagnon, cliquer sur **Autoriser le microphone**, puis répondre à Chrome. L’autorisation ouvre et referme brièvement l’entrée. Le compagnon se réduit dès qu’il est prêt. Laisser Chrome ouvert.
 2. Revenir au Mini puis choisir **Capsule → Détacher**. Réduire Studio et placer la Capsule au-dessus du Bloc-notes. Cliquer sur le micro, attendre **À l’écoute** puis improviser une phrase de plusieurs lignes. Pendant la prise, cliquer sur le chevron pour lire dans le Mini. Remonter dans le texte, cliquer sur **↓ Direct**, puis sur **−** pour retrouver la Capsule. Cliquer sur le carré pour arrêter. Vérifier le nombre ajouté.
 3. Attendre **À l’écoute** puis dicter séparément « Stop, efface le dernier mot ». Si Chrome entend « top » sans le S, la phrase reste du texte. Vérifier le message puis le texte dans le Mini. Essayer **Chrome ▾ → Whisper**, dicter une phrase courte, arrêter puis revenir à Chrome. Le Bloc-notes reste intact jusqu’à une copie et un collage volontaires.
 
@@ -33,31 +33,41 @@ Le choix **Ma Dictée ▾** se trouve sous l’onde de la Capsule et du Mini, et
 
 ## ChatGPT dans ton Chrome habituel
 
-**Première utilisation, sur décision de l’utilisateur.** Sauvegarde d’abord tout brouillon à conserver. Garde le dossier complet de la version. Dans PowerShell 7 sans élévation, depuis le dossier contenant MaDictee.exe, lance `./Chat.ps1 Activer`. Le script enregistre le relais Native Messaging pour ton compte Windows (HKCU). Il refuse de remplacer celui d’un autre dossier. Dans `chrome://extensions`, active manuellement le mode développeur puis choisis **Charger l’extension non empaquetée** et le sous-dossier **chat** indiqué par le script. Épingle **Ma Dictée · Écrire dans ChatGPT**. Recharge une fois la page ChatGPT destinée au test, après avoir mis le brouillon à l’abri. [Guide Chrome du chargement local](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
+### Premier chargement, une fois par profil
 
-1. Ouvre la recette MD-003a. Pour chaque nouvelle session, clique une fois sur l’extension. Le badge **ON** confirme le dialogue avec Ma Dictée. Sans badge, vérifie que le raccourci et le script proviennent du même dossier et que l’application est lancée. Réessaie le clic. Un seul Studio de cette version à la fois.
-2. Choisis séparément le moteur vocal. Whisper travaille localement. Pour Chrome, autorise le compagnon vocal dans son profil dédié puis laisse-le réduit. Le micro du site ChatGPT ne sert pas. L’extension n’a aucune permission micro.
-3. En **Bascule**, détache la Capsule, choisis **Au curseur**, réduis Studio. Clique dans le **message** de l’onglet voulu. Attends **→ ChatGPT**. Dans « Coucou ! On se retrouve à Lyon demain. », sélectionne Lyon. Clique sur le micro, attends l’écoute, dis « Grenoble » et arrête avec le carré. Attends **Inséré · ChatGPT**. Relis, poursuis la frappe ou annule avec Ctrl+Z. Le site peut grouper plusieurs éditions. Ma Dictée ne soumet jamais le message.
-4. Si la destination disparaît, consulte **… → Diagnostic** ou **Ctrl+D dans Studio**, rubrique **Où va ma dictée ?**. Un changement de fenêtre, d’onglet, de conversation ou de sélection pendant la prise entraîne un refus. Relis le brouillon avant toute copie volontaire. Pour revenir au document interne, clique sur la flèche de destination.
-5. Pour couper la liaison, reclique sur l’extension. Pour la retirer, supprime-la dans `chrome://extensions` et lance `./Chat.ps1 Retirer` depuis le même dossier. Le petit manifeste local sans secret reste inactif. Rétablis le mode développeur selon ton réglage initial. La permission micro du compagnon est indépendante.
+Ouvre **Ma Dictée MD-003b · Liaison automatique**. Windows est préparé par l’application pour ton compte, sans élévation. Pour utiliser ChatGPT, choisis **Au curseur**. Sous les points du flottant ou Ctrl+D dans Studio, **Où va ma dictée ? → Premier usage dans ChatGPT** donne accès au dossier **chat**. Dans `chrome://extensions`, active manuellement le mode développeur et utilise **Charger l’extension non empaquetée** avec ce dossier. Pour une page déjà ouverte à ce moment, préserve le brouillon avant de la recharger une fois. [Guide Chrome](https://developer.chrome.com/docs/extensions/get-started/tutorial/hello-world).
 
-Le parcours connecté et le lien Chrome installé restent à confirmer en recette. Limites de cette version, 4 096 unités UTF-16 par fragment, brouillon lisible jusqu’à 65 536, forme du composeur reconnue strictement. Si l’éditeur change, garde la prise en interne puis copie-la volontairement. Textothèque reste en copie volontaire.
+La version 0.3.2 a sa propre identité. L’ancienne 0.3.1 peut rester installée pour MD-003a. N’utilise pas son script avec cette version. Garde le dossier chargé au même emplacement.
+
+### Chaque jour
+
+1. Lance Ma Dictée. Le micro est coupé et la destination est interne. Choisis ton moteur. Avec Chrome, autorise le compagnon vocal à la première utilisation et laisse-le réduit. Avec Whisper, aucun compagnon vocal n’est nécessaire.
+2. Choisis **Bascule**, détache la Capsule, choisis **Au curseur** et réduis Studio. Dans ton Chrome habituel, place le curseur dans le message ou sélectionne les mots à remplacer. La liaison se fait au retour dans le champ. Attends **→ ChatGPT**. Aucun clic sur l’extension.
+3. Lance la prise et arrête-la. Le texte définitif arrive une fois après vérification. La commande de suppression vocale reste indisponible dans ChatGPT. Relis et corrige directement dans le site. L’envoi reste ton choix.
+4. Si Chrome est resté au premier plan sans événement de focus, un raccourci immédiat peut donner **Cible non confirmée · micro coupé**. Reviens dans le message et vérifie la flèche. Consulte le diagnostic en cas de doute. **Sans réponse** peut aussi désigner une fenêtre inactive ou un onglet non pris en charge.
+5. Pour revenir au document interne, clique sur la flèche. Pour quitter, ferme Studio. Fermer seulement le flottant rattache la vue. L’onglet et son brouillon restent dans Chrome. Au prochain lancement, reviens dans le champ sans recharger la page.
+
+Limites de la voie ChatGPT, 4 096 unités UTF-16 par fragment et 65 536 pour le brouillon. Une modification de cible, de sélection ou de texte pendant la prise entraîne un refus. Après un résultat incertain, contrôle le champ avant toute copie volontaire.
+
+### Retrait
+
+Ferme réellement Ma Dictée puis désactive ou supprime **Ma Dictée · Écrire dans ChatGPT 0.3.2** dans `chrome://extensions`. Si Studio a été interrompu brutalement, ouvre et ferme normalement la même version une fois. La déclaration HKCU propre à cette version est retirée à la fermeture. Le fichier descriptif inactif reste à côté de l’exécutable et peut être supprimé avec le dossier de cette recette après retrait de l’extension. Aucune commande, aucun accès manuel au registre. L’autorisation du micro du compagnon vocal est indépendante.
 
 ## Si Chrome ne répond pas
 
 Dans les paramètres de Studio ou sous **Chrome ▾** du flottant, **Afficher le compagnon Chrome** rappelle sa fenêtre. Une fenêtre rappelée reste disponible jusqu’à réduction manuelle ou changement de moteur. Si Windows ne confirme pas son identité ou sa réduction, réduire uniquement la fenêtre dédiée à la main. Le suffixe du titre distingue la fenêtre de ce lancement. Il est indépendant du secret de liaison.
 
-Le choix indique l’état de la liaison. Revenir dans la fenêtre Chrome dédiée si une permission est attendue. En cas d’échec, cliquer à nouveau sur Chrome dans Studio ou choisir **Réessayer Chrome** depuis le flottant. Une fois l’entrée libérée, il est possible de choisir Whisper. Si l’arrêt reste incertain, fermer le compagnon dédié et relancer Ma Dictée. Ne pas fermer les autres fenêtres de Chrome. Un seul compagnon par machine peut utiliser le port local 48936 de la recette à la fois. Le lancement ordinaire garde le port 48928.
+Le choix indique l’état de la liaison. Revenir dans la fenêtre Chrome dédiée si une permission est attendue. En cas d’échec, cliquer à nouveau sur Chrome dans Studio ou choisir **Réessayer Chrome** depuis le flottant. Une fois l’entrée libérée, il est possible de choisir Whisper. Si l’arrêt reste incertain, fermer le compagnon dédié et relancer Ma Dictée. Ne pas fermer les autres fenêtres de Chrome. Un seul compagnon par machine peut utiliser le port local 48938 de la recette à la fois. Le lancement ordinaire garde le port 48928.
 
 Pour **révoquer** le micro, revenir à Whisper. Ouvrir les paramètres du profil Chrome dédié à la recette avec cette commande PowerShell si Chrome est installé dans Program Files.
 
 ```powershell
-& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" "--user-data-dir=$env:LOCALAPPDATA\MaDictee\MD-003a\Chrome" "chrome://settings/content/microphone"
+& "$env:ProgramFiles\Google\Chrome\Application\chrome.exe" "--user-data-dir=$env:LOCALAPPDATA\MaDictee\MD-003b\Chrome" "chrome://settings/content/microphone"
 ```
 
-Dans Confidentialité et sécurité → Paramètres des sites → Microphone, supprimer ou bloquer l’autorisation de `http://127.0.0.1:48936`. [Aide officielle Google Chrome](https://support.google.com/chrome/answer/2693767?hl=fr). Les autres profils Chrome sont indépendants.
+Dans Confidentialité et sécurité → Paramètres des sites → Microphone, supprimer ou bloquer l’autorisation de `http://127.0.0.1:48938`. [Aide officielle Google Chrome](https://support.google.com/chrome/answer/2693767?hl=fr). Les autres profils Chrome sont indépendants.
 
-Le profil `--recette` est `%LOCALAPPDATA%\MaDictee\MD-003a`. Le sous-dossier `Logs` contient les traces de cette recette. En lancement ordinaire, le journal reste dans `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. **Ctrl+D** ouvre le diagnostic. My Tickets est déconnecté.
+Le profil `--recette` est `%LOCALAPPDATA%\MaDictee\MD-003b`. Le sous-dossier `Logs` contient les traces de cette recette. En lancement ordinaire, le journal reste dans `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. **Ctrl+D** ouvre le diagnostic. My Tickets est déconnecté.
 
 ## Construction isolée
 
@@ -66,35 +76,37 @@ Windows 11 x64, SDK .NET 10, runtimes Windows Desktop **et ASP.NET Core 10** pou
 Depuis la racine du dépôt dans PowerShell 7, dans un nouveau dossier de compilation.
 
 ```powershell
-$build = Join-Path $PWD 'obj/MD003a/release'
+$build = Join-Path $PWD 'obj/MD003b/release'
 dotnet restore tests/Recette.csproj --artifacts-path $build --locked-mode --source https://api.nuget.org/v3/index.json
 dotnet build tests/Recette.csproj --artifacts-path $build -c Release --no-restore
 $application = Join-Path $build 'bin/MaDictee/release'
 ./app/Prepare-Models.ps1 -Destination "$application/models"
 # Facultatif pour la dictée native. Requis pour le banc web et l’ancienne cible Chrome dédié.
-npm.cmd install --prefix obj/MD003a/browser --cache obj/MD003a/cache --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
+npm.cmd install --prefix obj/MD003b/browser --cache obj/MD003b/cache --no-audit --no-fund --ignore-scripts playwright-core@1.58.2
 foreach ($bin in $application, "$build/bin/Recette/release") {
-    Copy-Item -Recurse obj/MD003a/browser/node_modules "$bin/cursor/"
+    Copy-Item -Recurse obj/MD003b/browser/node_modules "$bin/cursor/"
 }
 Start-Process "$application/MaDictee.exe" -ArgumentList '--recette'
 ```
 
-Conserver le dossier complet. La page compagnon est intégrée à l’assemblage. Le lancement ordinaire utilise Alpes-Dev. `--essai` utilise un profil temporaire distinct. `--simulation` conserve les phrases d’exemple sur MD-003a-simulation. `--banc` reste réservé au diagnostic MD-001b. Ces deux derniers modes n’ouvrent aucun moteur.
+Conserver le dossier complet. La page compagnon est intégrée à l’assemblage. Le lancement ordinaire utilise Alpes-Dev. `--essai` utilise un profil temporaire distinct. `--simulation` conserve les phrases d’exemple sur MD-003b-simulation. `--banc` reste réservé au diagnostic MD-001b. Ces deux derniers modes n’ouvrent aucun moteur.
 
 ## Banc reproductible
 
 Les tests utilisent une voix de bureau fr-FR déjà disponible et des données fictives. Les anciens bancs utilisent des bureaux Win32 non affichés. **Les essais externes utilisent le vrai bureau actif**. Les lancer sur la VM réservée aux tests, sans document personnel ouvert et sans intervenir pendant les clics. Le banc clique à des emplacements vérifiés sur ses propres fenêtres. Il peut laisser des onglets Bloc-notes jetables nommés MD003-… et les fichiers associés sous le dossier de compilation. Pour les parcours Chrome automatisés, utiliser Node.js 24 et Playwright Core avec le Chrome déjà installé. Le paquet sert aussi au Chrome cible facultatif. Le compagnon vocal garde son propre profil et son propre transport. Les tests de navigateur peuvent envoyer le signal fictif au service Web Speech normal. Ne jamais remplacer les échantillons par des données personnelles.
 
 ```powershell
-./app/Prepare-Models.ps1 -Destination obj/MD003a/models
-powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests/Voix.ps1 -Destination obj/MD003a/samples
+./app/Prepare-Models.ps1 -Destination obj/MD003b/models
+powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File tests/Voix.ps1 -Destination obj/MD003b/samples
 node tests/ChatProtocol.cjs
 Push-Location $build
 try {
     $t = '.\bin\Recette\release\Recette.exe'
+    & $t --registration
     node ../../../tests/Compose.cjs
     node ../../../tests/Atelier.cjs
     node ../../../tests/Atelier.cjs --live
+    node ../../../tests/Atelier.cjs --live --after
     # Site réel, uniquement dans le profil neuf non connecté créé par le banc
     node ../../../tests/Compose.cjs --guest --large
     node ../../../tests/Atelier.cjs --guest
@@ -122,12 +134,26 @@ try {
 } finally { Pop-Location }
 ```
 
-- **MD-003a** utilise le port 48937 au banc ChatGPT, 48935 pour les témoins MD-003 et 48936 en recette. Le relais d’extension utilise les flux standard et un tube nommé local. Aucun port de contrôle Chrome en recette.
-- `ChatProtocol.cjs` vérifie le protocole avec les API Chrome simulées. `Compose.cjs` commence par une phrase fixe. `Atelier.cjs` pilote le vrai bureau et les pannes locales, puis teste les deux moteurs avec `--live` (local) ou `--guest` (accueil ChatGPT vierge). Exécuter un parcours à la fois et vérifier chaque code de sortie. Le pilote charge le code du composeur dans un monde isolé de son seul Chrome neuf. Les appels chrome.* et le lancement du relais par l’extension sont doublés. Ces essais ne valident pas le chargement manuel ou le démarrage du relais par Chrome.
+- **MD-003b** utilise le port 48937 au banc ChatGPT, 48935 pour les témoins MD-003 et 48938 en recette. Le relais d’extension utilise les flux standard et un tube nommé local. Aucun port de contrôle Chrome en recette.
+- `ChatProtocol.cjs` vérifie le protocole avec les API Chrome simulées. `Compose.cjs` commence par une phrase fixe. `Atelier.cjs` pilote le vrai bureau et les pannes locales, puis teste les deux moteurs avec `--live` (local) ou `--guest` (accueil ChatGPT vierge). Exécuter un parcours à la fois et vérifier chaque code de sortie. Le pilote charge le code du composeur dans un monde isolé de son seul Chrome neuf. Les appels chrome.* et le lancement du relais par l’extension sont doublés. Avec `--after`, le Studio du banc démarre avant le navigateur isolé. Le scénario local `--live` ferme son navigateur en fin de parcours. Ces essais ne valident pas le démarrage du relais par Chrome. Le parcours réel est décrit ci-dessous.
 - Pour **Ouvrir Chrome dédié** uniquement, Node.js doit être dans `Programs/nodejs` sous LocalAppData ou dans `nodejs` sous Program Files. Le Chrome cible est celui de Program Files. Le dossier `cursor/node_modules` peut être omis pour le Bloc-notes et les moteurs vocaux seuls.
 - `--probe003` vérifie la phrase fixe. `--guard` utilise le vrai Bloc-notes et un décodeur contrôlé. `--web` contrôle les champs du formulaire et les refus. `--restart003` rejoue `--edges003` et rouvre le profil avec les prises conservées. `--direct` et `--liveweb` utilisent le vrai Web Speech sur le WAV ville et `--direct` poursuit avec Whisper sur le WAV grenoble. `--units` vérifie le découpage en interne avec le pont déterministe.
 - Les sondes V13, piste explicite et WebView2 décrivent les événements observés, y compris les résultats négatifs. Le code de sortie de la sonde ne vaut pas preuve de reconnaissance. La V13 est servie sans modification sur le port 48927. Ses observateurs ne remontent que des codes, des temps et un contrôle de correspondance.
 - `--compagnon` utilise le vrai lanceur sur un profil neuf au port 48932 et s’arrête à la demande de permission. `--chrome` et `--lecture` utilisent le port 48930. Playwright autorise uniquement le périphérique fictif de l’origine de test dans un profil isolé. Le moteur, le compagnon et les éditeurs sont réels. La première suite vérifie les mots de Grenoble. La seconde compare les deux rendus avec le même WAV.
 - `--md002b` réunit `--remote` et `--views`. Le premier teste les fenêtres Win32, la dictée réelle et la relance sur le port 48933. Il utilise le lanceur de l’application avec un micro fictif alimenté par `lecture.wav` puis `dernier.wav` avec 800 ms de silence initial pour la commande, et l’accord simulé de Chrome pour ce périphérique de test uniquement. La dernière phase retire cet accord. Les deux Chrome témoins utilisent des profils vides. Le second programme teste la lecture, les gestes et les actions avec des événements Chrome déterministes sur le port 48931 et Whisper réel sur `grenoble.wav`. Exécuter les suites en série pour éviter une concurrence sur le port ou la charge de la VM.
 - `--md002a` injecte des événements déterministes via un vrai WebSocket local sur le port 48931. Le passage à Whisper rejoue le WAV de Grenoble. Aucun besoin de Chrome pour cette suite. Les anciens tests utilisent les mêmes profils jetables qu’auparavant, chacun séparément.
-- Les profils de test et les captures restent sous `obj/recette` dans le dossier de compilation. Pour comparer les temps, lancer les suites séparément et noter la charge de la VM. [Rapport et preuves](../reports/MD-003a.md).
+- Les profils de test et les captures restent sous `obj/recette` dans le dossier de compilation. Pour comparer les temps, lancer les suites séparément et noter la charge de la VM. [Rapport et preuves](../reports/MD-003b.md).
+
+## Liaison réelle sur un bureau de recette
+
+Réserve cette procédure au développement. La compilation dédiée utilise les mêmes sources de déclaration, de relais, d’édition et de Studio. Seul le banc embarque une entrée WAV, un décodeur contrôlé pour les scénarios déterministes, le réglage de la Capsule et les relevés. Le binaire ordinaire ne contient pas ce pilote. Prérequis, extension 0.3.2 chargée manuellement depuis le dossier stable, modèles et échantillons préparés ci-dessus. Ferme les autres Studio de cette version.
+
+```powershell
+$scene = Join-Path $PWD 'obj/MD003b/Banc réel'
+dotnet restore app/MaDictee.csproj -p:NativeBench=true --locked-mode --artifacts-path $scene
+dotnet build app/MaDictee.csproj -p:NativeBench=true --artifacts-path $scene -c Release --no-restore
+$exe = Join-Path $scene 'bin/MaDictee/release/MaDictee.exe'
+Start-Process -FilePath $exe -WorkingDirectory $scene -ArgumentList '--fixture','ville'
+```
+
+Dans un brouillon vierge dédié au test, saisis « Coucou ! On se retrouve à Lyon demain. », sélectionne Lyon et attends la flèche ChatGPT. Chaque pression sur **Ctrl+Alt+F8** démarre ou arrête la prise. Le banc n’écrit rien sans geste de l’opérateur. Ferme Studio entre deux lancements. Remplace `ville` par `suite` puis `fin` pour compléter le brouillon. Utilise `whisper` pour la reconnaissance réelle de grenoble.wav sans compagnon, `coupure` pour les changements de cible, `panne` pour le défaut de relecture sur une clé jetable. Les données restent sous `obj/recette` du banc. Le port réservé au banc natif est 48939. [Résultats et limites](../reports/MD-003b.md).

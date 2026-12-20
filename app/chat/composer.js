@@ -1,13 +1,28 @@
 'use strict';
 // Aucune recherche dans la page. Seul l'éditeur qui a déjà le focus est éligible.
 function messageEditor(){
-  let pin;
+  let pin,changed=Date.now();
+  // Si la liaison démarre à froid, aucun report du geste sur un nouveau champ.
+  const mark=()=>{changed=Date.now()};
+  for(const name of ['focus','blur','visibilitychange','selectionchange','input','beforeinput','compositionstart','popstate','hashchange'])
+    window.addEventListener(name,mark,true);
+  for(const name of ['navigate','currententrychange'])
+    window.navigation?.addEventListener(name,mark);
   function active(){
     const f=document.activeElement;
-    const rich=f?.matches('div#prompt-textarea.ProseMirror[contenteditable="true"]')&&f.isContentEditable;
-    const plain=f?.matches('textarea#mobile-composer-prompt[name=prompt]')&&!f.disabled&&!f.readOnly;
-    if(document.hidden||!document.hasFocus()||(!rich&&!plain)||!f.closest('form')||f.closest('article,dialog,[role=dialog],[role=search],[data-message-id],[data-message-author-role],[aria-disabled=true],[aria-readonly=true],[inert],[hidden]')||
+    if(document.hidden||!document.hasFocus()||!f||
+       f.closest('article,dialog,[role=dialog],[role=search],[role=searchbox],[data-message-id],[data-message-author-role],[aria-disabled=true],[aria-readonly=true],[inert],[hidden]')||
        !f.checkVisibility({visibilityProperty:true,opacityProperty:true})||getComputedStyle(f).webkitTextSecurity!=='none')return null;
+    const rich=f.isContentEditable&&f.matches('[contenteditable]')&&!f.parentElement?.isContentEditable;
+    const plain=f instanceof HTMLTextAreaElement&&!f.disabled&&!f.readOnly;
+    if(!rich&&!plain)return null;
+    // Sur l'accueil connecté l'éditeur peut être hors formulaire. Seuls
+    // les identifiants du composeur ou son nom accessible exact sont admis.
+    const named=['aria-label','placeholder','aria-placeholder','data-placeholder'].some(k=>
+      /^(Ask ChatGPT|Message ChatGPT|Demander à ChatGPT|Envoyer un message à ChatGPT)$/i.test(f.getAttribute(k)||''));
+    const known=f.matches('#prompt-textarea.ProseMirror,textarea#mobile-composer-prompt[name=prompt]');
+    const container=f.closest('form,#composer-background,[data-type="unified-composer"],[data-testid="composer"]');
+    if(!known&&!named&&!(container&&f.id==='prompt-textarea'))return null;
     return f;
   }
 
@@ -99,6 +114,7 @@ function messageEditor(){
     if(!m.id||Date.now()>m.until)return {state:'lost'};
     if(m.op==='aim'){
       forget();
+      if(!Number.isSafeInteger(m.since)||m.since<changed||Date.now()-m.since>3000)return {state:'lost'};
       const f=active(),v=f&&read(f);
       if(!v)return {state:'click'};
       hold(f,v,m.id);

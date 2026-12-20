@@ -1,5 +1,5 @@
 // Playwright ne pilote que le Chrome de test, lancé sur le bureau non interactif.
-const {chromium}=require('../obj/MD003a/browser/node_modules/playwright-core');
+const {chromium}=require('../obj/MD003b/browser/node_modules/playwright-core');
 const fs=require('node:fs'),path=require('node:path');
 async function run(address){
   const origin=new URL(address).origin;
