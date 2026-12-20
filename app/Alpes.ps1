@@ -90,5 +90,12 @@ Replace-AlpsText "tell('Brouillon repris ·" "trace(op,'finish',editor.value===i
 Replace-AlpsText '<script>' ("<script>`n'use strict';`n" + (Get-Content -Raw "$PSScriptRoot/trace.js") + "`n")
 Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/diagnostic.css") + '</style>')
 Replace-AlpsText '<script>' ((Get-Content -Raw "$PSScriptRoot/diagnostic.html") + '<script>')
-Replace-AlpsText 'offerDraft();' ("offerDraft();" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
+Replace-AlpsText "window.addEventListener('blur',endTake);" "window.addEventListener('blur',()=>{if(!pip)voiceBlur()});"
+Replace-AlpsText "editor.value=sample.split('\n\n')[2];" "editor.value=realVoice()?'':sample.split('\n\n')[2];"
+Replace-AlpsText "const short=Date.now()-takeStart<1000;" "const short=!realVoice()&&Date.now()-takeStart<1000;"
+Replace-AlpsText 'function updateClock(){' 'function updateClock(){if(realVoice())return;'
+Replace-AlpsText "byId('tryTake').hidden=!takes;" "byId('tryTake').hidden=realVoice()||!takes;"
+Replace-AlpsText "miniEl(name).disabled=!editor.value||recording;" "miniEl(name).disabled=!editor.value||recording;paintVoice();"
+Replace-AlpsText 'duration:Math.max(1,Math.round((Date.now()-takeStart)/1000))' 'duration:realVoice()?elapsed:Math.max(1,Math.round((Date.now()-takeStart)/1000))'
+Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline

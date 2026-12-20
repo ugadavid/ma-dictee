@@ -23,7 +23,14 @@ internal static class Program
             environment = "bench";
             logs = null;
         }
-        using var main = new Studio(profile, environment, logs);
+        bool simulate=args is ["--simulation"] or ["--banc"];
+        if(args is ["--simulation"] or ["--recette"])
+        {
+            profile=Path.Combine(local,"MaDictee",simulate?"MD-002-simulation":"MD-002");
+            environment="trial";
+            logs=null;
+        }
+        using var main = new Studio(profile, environment, logs, speech:simulate?null:SpeechSource.Local);
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is Exception error) main.Fatal(error);

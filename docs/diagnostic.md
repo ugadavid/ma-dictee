@@ -32,6 +32,26 @@ Valider avec le service l’identité par application et par environnement, les 
 
 ## Adaptation Windows de Ma Dictée
 
+### Dictée locale MD-002
+
+Le profil réutilisable `--recette` place son journal dans `%LOCALAPPDATA%\MaDictee\MD-002\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D et « Quelque chose n’a pas fonctionné » restent disponibles dans les cinq configurations. La recette vocale n’a ni transport ni file My Tickets.
+
+Une prise utilise un UUID de `request` à l’unique `finish`. Le temps de chaque étape est cumulé depuis la demande. Pour un parcours complet, on retrouve dans l’ordre les étapes suivantes.
+
+| Étapes | Ce qu’elles établissent |
+|---|---|
+| `model`, `open`, `capture/ready` | Attente du modèle vérifié, demande d’entrée, démarrage confirmé |
+| `signal/ready` | Premier tampon dépassant le seuil de niveau. Ce repère ne prouve pas qu’il contient de la parole. Aucun événement par tampon. |
+| `stop/pending`, `stop/verified`, `decode` | Arrêt demandé, rappel reçu et source libérée avant le calcul |
+| `final`, `decision` | Silence ou résultat confirmé, puis dictée ou commande. Aucun mot ni type d’ordre dans les faits. |
+| `verify`, `protect`, `finish` | Relecture des vues, secours ou restauration, résultat de la prise. Les écritures de brouillon ont aussi leur opération `draft`. |
+
+`inserted` confirme la mutation du document. `applied` confirme une modification par ordre. `armed` prépare une reprise. Un `protect/refused` après `verify/verified` laisse le texte inséré disponible à la copie. `silence`, `cancelled`, `refused` et `conflict` ne publient aucune prise. En cas d’écart, suivre `protect` puis `finish/mismatch`. Les refus et pertes de périphérique remontent avec un code fixe (`absent`, `denied`, `busy`, `open`, `lost`). Les autres causes comprennent `model`, `decode`, `limit` et les délais `model_timeout`, `open_timeout`, `stop_timeout`, `decode_timeout`. Si la cause reste inconnue, lire `lastStep`.
+
+Le chargement est borné à 20 s par demande, l’ouverture à 8 s, la capture à 90 s, l’absence de tampons à 2,5 s, le rappel de fin à 2 s avec 250 ms de marge pour la libération, le calcul à 45 s. L’échéance globale du suivi est de 180 s. Un retour tardif ne peut plus publier. Les tests utilisent exclusivement des sons et marqueurs fictifs. [Protocole](../app/Dictée.md).
+
+### Suivi commun
+
 [Construction et lancement](../app/README.md) · [Recette illustrée](../reports/MD-001b.md)
 
 | Lancement | Profil et journal | Transport |
@@ -74,7 +94,7 @@ La chronologie attendue est request, write/pending, write/failed (par exemple Qu
 | save, open | 4 s | Relecture de l’enregistrement, puis valeur restaurée à l’ouverture |
 | copy | 5 s | Promesse acceptée, jamais de lecture du presse-papiers |
 | detach, dock, format | 4 s | État du DOM et, pour le flottant, visibilité WinForms, premier plan permanent et dimensions |
-| take | 600 s | Avant publication, comparer le texte intégral attendu et le curseur de fin au contenu relu dans Studio puis dans le Mini synchronisé. Vérifier la restauration en cas d’écart. |
+| take | 180 s | Comparer le document attendu et les positions de sélection dans Studio et le Mini avant publication. Vérifier la restauration en cas d’écart. |
 | runtime, lifecycle | 5 s | Erreurs JS et promesses, processus WebView2, exception native et fin du lancement |
 
 Pour une prise simulée, `short` indique une durée inférieure à une seconde. `inserted` confirme le remplacement exact de la sélection, y compris si le texte résultant est identique. Un écart silencieux produit `finish/mismatch` de cause `inconsistent`, une exception produit `finish/failed` avec sa cause filtrée. Sur le même identifiant, `protect/verified` atteste la restauration et `protect/refused` indique qu’elle n’a pas été confirmée. Seule la fin en échec incrémente le groupe. Une insertion validée peut être suivie d’une panne d’archivage ou du secours, identifiable par `archive` ou l’opération `draft`. Texte, plage, fragment et contenu relu restent hors diagnostic, sans empreinte. [Recette MD-001c](../reports/MD-001c.md).

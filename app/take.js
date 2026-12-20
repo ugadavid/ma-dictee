@@ -4,6 +4,7 @@ let editRevision = 0, writingTake = false, takeRecovery = null;
 
 function documentEdited() {
   editRevision++;
+  lastVoice=repeatVoice=null;
   takeRecovery = null;
 }
 
@@ -68,26 +69,32 @@ function clearTakeNotice() {
   if(miniToast.classList.contains('takeWarning'))miniToast.hidden=true;
 }
 
-function insertTake(phrase) {
+function insertTake(phrase,plan=null) {
   const before=takeState();
-  const {text,start,end}=before.document;
+  const {text}=before.document;
+  const {start,end}=plan??before.document;
   const left=text.slice(0,start), right=text.slice(end);
   const prefix=left && !/\s$/.test(left)?' ':'';
   const suffix=/^[\p{L}\d]/u.test(right)?' ':'';
-  const fragment=prefix+phrase+suffix;
+  const fragment=plan?.fragment??(prefix+phrase+suffix);
   const expected=left+fragment+right;
   const caret=start+fragment.length;
-  const correct=field=>field.value===expected && field.selectionStart===caret && field.selectionEnd===caret;
+  const restore=plan?.restore;
+  const correctText=field=>field.value===expected && field.selectionStart===caret && field.selectionEnd===caret;
+  const correct=field=>restore ?
+    field.value===expected && field.selectionStart===restore.start && field.selectionEnd===restore.end &&
+    field.selectionDirection===restore.editContext.direction : correctText(field);
 
   let accepted=false, failed=false, error;
   writingTake=true;
   try {
     editor.setRangeText(fragment,start,end,'end');
-    if(unchangedState(before) && correct(editor)) {
+    if(unchangedState(before) && correctText(editor)) {
       if(caret===expected.length)editor.scrollTop=editor.scrollHeight;
       mRefresh();
       // Un remplacement identique ne déclenche pas la synchronisation du texte.
       if(mEditor.value===expected && expected===text)mEditor.setSelectionRange(caret,caret);
+      if(restore)restoreEditContext(restore);
       accepted=unchangedState(before) && correct(editor) && correct(mEditor);
     }
   } catch(e) {
@@ -107,13 +114,16 @@ function insertTake(phrase) {
     return {result:failed?'failed':'mismatch',error,restored};
   }
 
-  orderNumber++;
-  undoPoint={...before.document,editContext:{
-    direction:(format==='studio'?before.studio:before.mini).direction, miniScroll:before.mini.scroll
+  if(plan)trace(plan.op,'verify','verified');
+  else orderNumber++;
+  const initial=plan?.target??before;
+  undoPoint=restore?null:{...initial.document,editContext:{
+    direction:(format==='studio'?initial.studio:initial.mini).direction, miniScroll:initial.mini.scroll
   }};
-  log('text','Phrase d’exemple ajoutée');
+  log(plan?.order?'order':'text',plan?.order?'Ordre appliqué':plan?'Dictée ajoutée':'Phrase d’exemple ajoutée');
   changed();
-  archiveTake(phrase);
-  flushDraft();
-  return {result:'inserted'};
+  if(!plan?.order)archiveTake(phrase);
+  const protectedText=flushDraft();
+  if(plan)trace(plan.op,'protect',protectedText?'verified':'refused');
+  return {result:plan?.order?'applied':'inserted',expected,caret};
 }

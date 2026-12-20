@@ -16,7 +16,9 @@ internal sealed partial class Studio : Form
     internal readonly Diagnostics Trace;
     private readonly System.Windows.Forms.Timer pulse = new() { Interval = 500 };
     private string currentView = "mini";
-    internal Studio(string profile, string environment = "test", string? logs = null, int port = 0)
+    private readonly Voice? voice;
+    private readonly string speechMode;
+    internal Studio(string profile, string environment = "test", string? logs = null, int port = 0, SpeechSource? speech=null)
     {
         this.profile = profile;
         Trace = new(logs ?? Path.Join(profile, "Logs"), environment);
@@ -27,7 +29,9 @@ internal sealed partial class Studio : Form
         }
         pulse.Tick += (_,_) => { Trace.Sweep(); RefreshDiagnostic(); };
         pulse.Start();
-        Text = "Ma Dictée · Alpes · Audio simulé";
+        if(speech!=null)voice=new(speech,Trace,Reply);
+        speechMode=speech==null?"simulation":speech.Test?"audio":"local";
+        Text = "Ma Dictée · Alpes · "+(speech==null?"Audio simulé":speech.Test?"Audio de test":"Dictée réelle");
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(540, 630);
         var work = Screen.PrimaryScreen!.WorkingArea;
@@ -37,6 +41,7 @@ internal sealed partial class Studio : Form
         {
             if (e.CloseReason != CloseReason.UserClosing || approved) return;
             e.Cancel = true;
+            voice?.Abort();
             View.CoreWebView2.PostWebMessageAsString("dock");
         };
         Panel.Deactivate += (_, _) =>
@@ -97,7 +102,8 @@ internal sealed partial class Studio : Form
                 if (!ready && !IsDisposed) CannotStart();
             };
             Trace.Record(start,"page","pending");
-            core.Navigate(Page);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.mdSpeech='{speechMode}'");
+            if(!IsDisposed)core.Navigate(Page);
         }
         catch (Exception ex) when (!IsDisposed && ex is not OutOfMemoryException)
         {
@@ -115,6 +121,7 @@ internal sealed partial class Studio : Form
 
     private void ProcessFault(CoreWebView2ProcessFailedEventArgs a,string source)
     {
+        voice?.Abort();
         Trace.Record(Trace.Start("runtime",currentView),"finish","failed",source,
             new(a.ProcessFailedKind.ToString(),a.ExitCode.ToString(),[]),a.Reason.ToString(),true);
     }
@@ -162,7 +169,10 @@ internal sealed partial class Studio : Form
             if (fields[0]!="confirm" && fields.Any(v=>v.Length>128)) return;
             if (fields[0]=="trace") { Trace.Accept(fields); return; }
             if (closing) return;
-            if (fields is ["scene",var scene] && Diagnostics.Views.Contains(scene)) currentView=scene;
+            if (fields is ["voice",var take,"start" or "stop" or "cancel"] && ready && !showing &&
+                Guid.TryParseExact(take,"D",out var tid) && Trace.IsTake(tid))
+                voice?.Command(tid,fields[2]);
+            else if (fields is ["scene",var scene] && Diagnostics.Views.Contains(scene)) currentView=scene;
             else if (fields is ["window",var key,var mode] && attached && mode is "dock" or "mini" or "slim" &&
                 (key=="" || Guid.TryParseExact(key,"D",out _)))
             {
@@ -188,6 +198,7 @@ internal sealed partial class Studio : Form
     protected override async void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
+        voice?.Abort();
         if (approved || !ready || e.CloseReason != CloseReason.UserClosing) return;
         e.Cancel = true;
         if (closing) return;
@@ -232,6 +243,7 @@ internal sealed partial class Studio : Form
         if (disposing && !IsDisposed)
         {
             pulse.Dispose();
+            voice?.Dispose();
             Trace.Shutdown();
             Trace.Dispose();
             transport?.Dispose();

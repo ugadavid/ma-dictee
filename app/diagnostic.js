@@ -6,6 +6,7 @@ function diagnosticKey(e){
   }
 }
 function showDiagnostic(){
+  cancelVoice();
   if(!byId('diagnostic').open)host(['diagnostic',scene()]);
 }
 (()=>{

@@ -1,0 +1,27 @@
+{
+  "train": ["Demain matin, le train pour Lyon partira à huit heures."],
+  "marche": ["J’ai acheté trois pommes et une bouteille de lait au marché."],
+  "grenoble": ["Les montagnes de Grenoble sont couvertes de neige."],
+  "alias": ["Coucou mon compagnon."],
+  "ordre": ["Stop efface mot."],
+  "court": ["Stop annule."],
+  "pause": ["Stop, efface le mot."],
+  "annuler": ["Stop, annule."],
+  "reprise": ["Stop, reprise."],
+  "mot": ["Stop, efface mot."],
+  "dernier": ["Stop, efface le dernier mot."],
+  "ligne": ["Stop, efface la ligne."],
+  "phrase": ["Stop, efface la phrase."],
+  "reflexion": ["Stop, je réfléchis."],
+  "stop": ["La voiture a marqué un stop au feu rouge."],
+  "ponctuation": ["Bonjour virgule comment allez-vous point d’interrogation à la ligne merci point"],
+  "long": [
+    "Ce matin, le soleil se lève derrière les montagnes.",
+    "Nous avons préparé nos sacs pour une longue promenade.",
+    "Les enfants ont choisi le chemin qui traverse la forêt.",
+    "Après le déjeuner, nous prendrons le bus pour rentrer à la maison.",
+    "Je laisserai les clés sur la table de la cuisine.",
+    "Demain, nous irons ensemble à la bibliothèque du quartier.",
+    "Le soir, mon frère jouera du piano pour ses amis."
+  ]
+}

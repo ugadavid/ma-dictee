@@ -26,6 +26,7 @@ function moveMini(parent) {
 
 function redock() {
   if (!pip) return;
+  cancelVoice();
   const op = request('dock');
   if (recording) endTake();
   if (pendingDraft) flushDraft();
@@ -42,6 +43,7 @@ function redock() {
 
 function detach() {
   if (pip) return redock();
+  cancelVoice();
   const op = request('detach');
   if (!panel || panel.closed) {
     panel = window.open('about:blank', '_blank');
@@ -56,7 +58,8 @@ function detach() {
     panel.document.body.className = 'popped';
     panel.document.addEventListener('keydown', miniKeys);
     panel.document.addEventListener('keyup', miniUp);
-    panel.addEventListener('blur', endTake);
+    panel.addEventListener('blur', voiceBlur);
+    protectGestures(panel);
     panel.setInterval(() => { if (pip) updateClock(); }, 250);
   }
   pip = panel;
@@ -85,7 +88,7 @@ handle.addEventListener('pointerup', () => { if (pip && grip) host(grip); });
 handle.addEventListener('lostpointercapture', () => { grip = null; });
 window.chrome.webview.addEventListener('message', e => {
   if (e.data === 'dock') redock();
-  if (e.data === 'blur') endTake();
+  if (e.data === 'blur') voiceBlur();
 });
 
 function prepareClose() {

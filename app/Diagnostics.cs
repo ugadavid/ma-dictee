@@ -30,11 +30,11 @@ internal sealed class Diagnostics : IDisposable
         ["startup"]=("interactive",20), ["draft"]=("verified",3), ["erase"]=("cleared",4),
         ["close"]=("protected",5), ["save"]=("verified",4), ["open"]=("restored",4),
         ["copy"]=("accepted",5), ["detach"]=("visible",4), ["dock"]=("attached",4),
-        ["format"]=("rendered",4), ["take"]=("inserted",600), ["runtime"]=("healthy",5),
+        ["format"]=("rendered",4), ["take"]=("inserted",180), ["runtime"]=("healthy",5),
         ["lifecycle"]=("shutdown",5)
     };
     internal static readonly string[] Steps = ["request","webview","page","write","read","protect",
-        "warning","clipboard","move","simulate","finish","shutdown","dispatch","archive","load"];
+        "warning","clipboard","move","simulate","finish","shutdown","dispatch","archive","load","decision","verify"];
     internal static readonly string[] Views = ["studio","mini","slim","floating-mini","floating-slim"];
     internal static readonly string[] Frames = ["flushDraft","eraseText","prepareClose","saveSession","restore",
         "resumeDraft","copyText","endTake","beginTake","detach","redock","setFormat","storeRow","archiveTake","listItems"];
@@ -42,7 +42,8 @@ internal sealed class Diagnostics : IDisposable
         "NotAllowedError","SecurityError","AbortError","InvalidStateError","Mismatch","Unknown"];
     internal static readonly string[] Results = ["requested","pending","verified","cleared","kept_copy_available",
         "failed","mismatch","conflict","refused","cancelled","restored","accepted","rendered","inserted",
-        "uncaught","rejected","unavailable","unchanged","simulating","short","ready"];
+        "uncaught","rejected","unavailable","unchanged","simulating","short","ready",
+        "silence","command","dictation","applied","armed"];
 
     private sealed class Operation(string action, string view, long start)
     {
@@ -122,6 +123,8 @@ internal sealed class Diagnostics : IDisposable
             .Take(5).ToArray();
         Record(id,"finish","failed","host",new(ex.GetType().Name,ex.HResult.ToString("X8"),frames),critical:critical);
     }
+
+    internal bool IsTake(Guid id)=>active.TryGetValue(id,out var op) && op.Action=="take";
 
     internal void Sweep()
     {

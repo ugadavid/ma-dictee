@@ -63,6 +63,7 @@ function eraseText(){
   }finally{protection=null}
 }
 function prepareClose(id){
+  cancelVoice();
   protection=id?{id,action:'close',view:scene(),steps:[]}:null;
   try{
     const ok=!writingTake&&!takeRecovery&&core_prepareClose()&&!takeRecovery;
@@ -86,12 +87,14 @@ function restore(record){
 function beginTake(){
   if(recording||writingTake||!retryRecovery())return;
   clearTakeNotice();
+  if(realVoice())return startVoice();
   simulation=request('take');
   core_beginTake();
   trace(simulation,'simulate',recording?'simulating':'mismatch');
 }
 function endTake(){
   if(!recording)return;
+  if(realVoice())return stopVoice();
   const op=simulation;
   try{
     const {result,error,restored}=core_endTake();
@@ -100,6 +103,7 @@ function endTake(){
   }finally{simulation=null}
 }
 function setFormat(next){
+  if(format!==next)cancelVoice();
   const op=request('format');
   core_setFormat(next,op);
   host(['scene',scene()]);

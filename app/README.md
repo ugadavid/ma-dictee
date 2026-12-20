@@ -1,5 +1,11 @@
 # Ma Dictée pour Windows · Alpes
 
+## Dictée française locale · MD-002
+
+[Préparer les modèles et lancer la recette](Dictée.md) · [Rapport illustré et mesures](../reports/MD-002.md)
+
+Le lancement ordinaire, `--recette` et `--essai` utilisent la dictée locale. Le lecteur reste simulé. Pour rejouer la maquette avec les phrases d’exemple, utiliser `--simulation`. Les sections suivantes décrivent aussi les bancs des missions précédentes.
+
 [Mission](../missions/MD-001.md) · [Rapport et captures](../reports/MD-001.md) · [Correctif MD-001a](../reports/MD-001a.md)
 
 ## Vérifier l’insertion · MD-001c
@@ -15,7 +21,7 @@ $recette = '.\obj\verification-c\bin\Recette\release\Recette.exe'
 & $recette --md001a
 & $recette
 & $recette --md001b
-Start-Process .\obj\verification-c\bin\MaDictee\release\MaDictee.exe -ArgumentList '--essai'
+Start-Process .\obj\verification-c\bin\MaDictee\release\MaDictee.exe -ArgumentList '--simulation'
 ```
 
 Les six commandes de recette doivent retourner 0. `--md001c` contrôle les cinq vues et les cinq relances. `--take-edges` couvre les sélections, l’annulation, les défauts de stockage et la confidentialité avec un récepteur éphémère sur 127.0.0.1. Les captures et profils de test vont dans `obj/recette` sous le dossier de travail. Utiliser uniquement des textes fictifs.
@@ -71,7 +77,7 @@ Get-ChildItem docs/examples/*.json | ForEach-Object { Test-Json -LiteralPath $_ 
 
 Les contrôles sans interface utilisent des horloges injectées et un véritable serveur de boucle locale. Les autres créent leurs propres bureaux invisibles et profils. Ils écrivent sous `obj\recette`, y compris les captures et mesures de rafale. Les tests choisissent leurs ports sans utiliser la file du banc manuel. Les raccourcis clavier et les clics de recette sont injectés dans les vues de test.
 
-Le micro et le lecteur simulent une prise et une lecture. Une prise d’au moins une seconde ajoute une phrase d’exemple. Le carnet de Grenoble est temporaire. Pour transférer le texte dans un autre logiciel, cliquer sur **Copier**, puis coller dans le logiciel de destination.
+Dans le banc MD-001b, le micro et le lecteur simulent une prise et une lecture. Une prise d’au moins une seconde ajoute une phrase d’exemple. Le carnet de Grenoble est temporaire. Pour transférer le texte dans un autre logiciel, cliquer sur **Copier**, puis coller dans le logiciel de destination.
 
 ## Construire
 
@@ -79,6 +85,7 @@ Windows 11 x64, SDK .NET 10 avec Windows Desktop, PowerShell 7.2 ou ultérieur (
 
 ```powershell
 dotnet build .\app\MaDictee.csproj -c Release
+.\app\Prepare-Models.ps1 -Destination .\app\bin\Release\net10.0-windows\models
 ```
 
 [Alpes.ps1](Alpes.ps1) contrôle le SHA-256 de la référence normalisée en LF et génère la page dans `obj`. La compilation la copie sous `web` à côté de l'exécutable. Les polices, SVG et licences sont inclus dans la page. Pour modifier l’intégration, éditer les adaptations dans `app`, puis reconstruire. L’original dans `maquettes` reste intact.

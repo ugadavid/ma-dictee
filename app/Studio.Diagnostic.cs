@@ -49,6 +49,7 @@ internal sealed partial class Studio
         if (!ready) return;
         if (fields is ["diagnostic",var scene] && !showing && Diagnostics.Views.Contains(scene))
         {
+            voice?.Abort();
             showing=true;
             currentView=scene;
             restorePanel=Panel.Visible;

@@ -11,6 +11,7 @@ internal static partial class Program
     [STAThread]
     static int Main(string[] args)
     {
+        if(args is ["--mesure","base" or "small-q5_1"])return Measure(args[1]).GetAwaiter().GetResult();
         string[] original = ["interrupt", "resume"];
         string[] patch = ["settings", "studio", "mini", "floating", "reopen", "early", "normal"];
         if (args is ["--recepteur"]) return Receiver.Listen();
@@ -19,6 +20,7 @@ internal static partial class Program
         string[] diagnostic = ["studio-restart","reopen","mini-restart","reopen","floating","reopen",
             "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
+        if(args is ["--md002"])return SpeechSuite();
         if (args is ["--md001c"]) return TakeSuite();
         if (args is ["--take-edges"]) return TakeEdges();
         if (args.Length == 0 || args is ["--md001a"] or ["--md001b"])
@@ -38,7 +40,7 @@ internal static partial class Program
         }
         if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
             !(original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
-              TakePhases.Contains(args[0]) || EdgePhases.Contains(args[0]))) return 2;
+              TakePhases.Contains(args[0]) || SpeechPhases.Contains(args[0]) || EdgePhases.Contains(args[0]))) return 2;
         using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
         Console.SetOut(log);
         Console.SetError(log);
@@ -51,7 +53,7 @@ internal static partial class Program
             File.WriteAllText(Path.Join(profile,"Logs"),"");
         }
         using var receiver=args[0] is "manual" or "privacy-take"?new Receiver(Path.Join(profile,"receipts")):null;
-        main = new Studio(profile,port:receiver?.Port??0);
+        main = new Studio(profile,port:receiver?.Port??0,speech:SpeechPhases.Contains(args[0])?Fixture(args[0]):null);
         if (args[0] != "resume") main.ClientSize = new Size(929, 973);
         main.Shown += async (_, _) =>
         {
@@ -69,6 +71,7 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if (SpeechPhases.Contains(args[0])) await CheckSpeech(args[0]);
                 else if (TakePhases.Contains(args[0])) await VerifyTake(args[0]);
                 else if (EdgePhases.Contains(args[0])) await VerifyEdges(args[0],receiver,profile);
                 else if (args[0]=="burst") await Burst();
