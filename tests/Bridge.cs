@@ -4,17 +4,17 @@ using System.Text.Json;
 
 internal static partial class Program
 {
-    static readonly string[] DualPhases=["chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
+    static readonly string[] DualPhases=["remote","remote-again","remote-deny","remote-read","remote-local","remote-keys","chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
     static int RunDual(string[] phases)
     {
         int failed=0;
         string profile="";
         foreach(var phase in phases){
-            if(phase!="duo-again")profile=Guid.NewGuid().ToString();
+            if(phase is not ("duo-again" or "remote-again" or "remote-deny"))profile=Guid.NewGuid().ToString();
             if(TestDesktop.Run(phase,profile,Output)!=0)failed++;
             Thread.Sleep(650);
         }
-        Console.WriteLine($"MD-002a · {failed} phase(s) en échec");
+        Console.WriteLine($"Moteurs · {failed} phase(s) en échec");
         return failed==0?0:1;
     }
 
@@ -177,7 +177,7 @@ internal static partial class Program
         await Check("Sélection","seed('Ici demain matin',4,10);return true");
         await Begin();
         await Parts("","Stop efface mot");
-        await Until("liveStudio.textContent==='Stop efface mot'");
+        await Until("liveStudio.querySelector('i').textContent==='Stop efface mot'");
         await Check("Aucun effet du provisoire","selectEngine('whisper');return both('Ici demain matin')&&!listItems(takePrefix).length&&engineName==='chrome'");
         await Parts("","à Grenoble demain");
         await Parts("","à Grenoble");

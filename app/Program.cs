@@ -26,11 +26,12 @@ internal static class Program
         bool simulate=args is ["--simulation"] or ["--banc"];
         if(args is ["--simulation"] or ["--recette"])
         {
-            profile=Path.Combine(local,"MaDictee",simulate?"MD-002a-simulation":"MD-002a");
+            profile=Path.Combine(local,"MaDictee",simulate?"MD-002b-simulation":"MD-002b");
             environment="trial";
             logs=null;
         }
-        using var main = new Studio(profile, environment, logs, speech:simulate?null:SpeechSource.Local);
+        using var main = new Studio(profile, environment, logs, speech:simulate?null:SpeechSource.Local,
+            chromePort:args is ["--recette"]?48929:ChromeLink.Port);
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is Exception error) main.Fatal(error);

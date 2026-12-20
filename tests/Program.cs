@@ -21,6 +21,9 @@ internal static partial class Program
             "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
         if(args is ["--sonde"])return TestDesktop.Run("probe",Guid.NewGuid().ToString(),Output);
+        if(args is ["--md002b"])return RunDual(["remote","remote-again","remote-deny","remote-read","remote-local","remote-keys"]);
+        if(args is ["--remote"])return RunDual(["remote","remote-again","remote-deny"]);
+        if(args is ["--views"])return RunDual(["remote-read","remote-local","remote-keys"]);
         if(args is ["--compagnon"])return TestDesktop.Run("companion",Guid.NewGuid().ToString(),Output);
         if(args is ["--chrome"])return RunDual(["chrome-live","chrome-views"]);
         if(args is ["--lecture"])return RunDual(["chrome-reading"]);
@@ -59,7 +62,9 @@ internal static partial class Program
             File.WriteAllText(Path.Join(profile,"Logs"),"");
         }
         using var receiver=args[0] is "manual" or "privacy-take"?new Receiver(Path.Join(profile,"receipts")):null;
-        main = args[0].StartsWith("chrome-")?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:LaunchTest,chromePort:48930):
+        main = args[0] is "remote" or "remote-again" or "remote-deny"?
+            new Studio(profile,speech:Fixture("remote"),chromePort:48933,configureTestBrowser:start=>SyntheticBrowser(start,args[0])):
+            args[0].StartsWith("chrome-")?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:LaunchTest,chromePort:48930):
             args[0]=="companion"?new Studio(profile,speech:Fixture("local-view"),chromePort:48932):
             DualPhases.Contains(args[0])?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:a=>pair=a,chromePort:48931):
             new Studio(profile,port:receiver?.Port??0,speech:SpeechPhases.Contains(args[0])?Fixture(args[0]):null);
@@ -73,7 +78,7 @@ internal static partial class Program
                     await main.View.ExecuteScriptAsync("typeof prepareClose") != "\"function\""); i++)
                     await Task.Delay(100);
                 var core=main.View.CoreWebView2??throw new InvalidOperationException("Initialisation de WebView2 non confirmée");
-                if(args[0] is "pending-take" or "duo" or "audio" || args[0].StartsWith("take-"))
+                if(args[0] is "pending-take" or "duo" or "audio" or "remote" or "remote-again" || args[0].StartsWith("take-"))
                     webProcess=Process.GetProcessById((int)core.BrowserProcessId);
                 Console.WriteLine($"{Screen.AllScreens.Length} écran(s), {main.DeviceDpi} dpi, {core.Environment.BrowserVersionString}");
                 if (args[0] == "interrupt")
@@ -84,6 +89,7 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if(args[0].StartsWith("remote"))await Remote(args[0]);
                 else if (args[0]=="chrome-live") await Live();
                 else if (args[0]=="companion")await LaunchOnly();
                 else if (args[0]=="chrome-views") await LiveViews();

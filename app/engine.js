@@ -6,7 +6,7 @@ function sendVoice(action){
 function engineHint(){
   return {
     off:'Après relâchement',linking:'Connexion…',permission:'Autorise dans Chrome',
-    grant:'Autorisation…',ready:'En direct',denied:'Accès refusé',missing:'Chrome indisponible',
+    grant:'Autorisation…',ready:'En direct',denied:'Vérifie l’accès micro',absent:'Micro absent',service:'Service indisponible',site:'Site refusé',missing:'Chrome indisponible',
     unavailable:'Liaison indisponible',disconnected:'Chrome déconnecté',uncertain:'Vérifie le micro'
   }[chromeState];
 }
@@ -34,28 +34,15 @@ function paintEngines(){
   }
   mini.classList.toggle('streaming',streaming);
   byId('rail').classList.toggle('streaming',streaming);
-  if(!streaming)drawPreview('','');
+  drawPreview();
+  paintFeedback();
+  byId('recallChrome').hidden=!remote;
+  byId('recallChrome').disabled=!!voiceTake;
 }
-function drawPreview(stable,draft){
-  for(const box of [liveStudio,liveMini]){
-    if(!box)continue;
-    box.hidden=!stable&&!draft;
-    box.firstChild.textContent=stable+(draft&&stable?' ':'');
-    box.lastChild.textContent=draft;
-    if(box===liveMini&&box.clientWidth&&box.scrollWidth>box.clientWidth){
-      // Garder les derniers mots entiers, sans altérer la prise complète.
-      const last=(stable+' '+draft).trim().split(/\s+/).slice(-12);
-      const pending=draft.trim()?draft.trim().split(/\s+/).length:0;
-      do{
-        const n=Math.max(0,last.length-pending);
-        box.firstChild.textContent='… '+last.slice(0,n).join(' ')+(n&&pending?' ':'');
-        box.lastChild.textContent=last.slice(n).join(' ');
-        last.shift();
-      }while(last.length&&box.scrollWidth>box.clientWidth);
-    }
-    box.scrollTop=box.scrollHeight;
-    box.scrollLeft=box.scrollWidth;
-  }
+function recallChrome(){
+  if(voiceTake)return;
+  if(['disconnected','missing','unavailable'].includes(chromeState))return selectEngine('chrome');
+  host(['companion']);
 }
 function engineOptions(note,options){
   const doc=(pip||window).document,dialog=doc.createElement('dialog');
@@ -71,6 +58,7 @@ function engineOptions(note,options){
   }
   dialog.oncancel=()=>dialog.remove();
   doc.body.append(dialog);
+  if(format==='slim'&&options.length===4)dialog.classList.add('compactMenu');
   dialog.showModal();
 }
 function selectEngine(next){
@@ -94,7 +82,7 @@ function chooseFromMini(){
   if(voiceTake)return;
   const retry=engineName==='chrome'&&chromeState!=='ready';
   engineOptions('Moteur · '+engineHint(),[['Whisper',()=>selectEngine('whisper')],
-    [retry?'Réessayer Chrome':'Chrome',()=>selectEngine('chrome')],['Fermer']]);
+    [retry?'Réessayer Chrome':'Chrome',()=>selectEngine('chrome')],...(engineName==='chrome'?[['Afficher le compagnon Chrome',recallChrome]]:[]),['Fermer']]);
 }
 function initEngines(){
   engineBar=document.createElement('div');
@@ -106,29 +94,35 @@ function initEngines(){
   engineChip.id='engineChip';
   engineChip.onclick=chooseFromMini;
   mini.querySelector('.meter').append(engineChip);
-  function preview(){
-    const el=document.createElement('section');
-    el.className='speechPreview';
-    el.setAttribute('aria-label','Aperçu de dictée, hypothèse en italique');
-    el.setAttribute('aria-live','polite');
-    el.innerHTML='<span></span><i></i>';
-    el.hidden=true;
-    return el;
-  }
-  liveStudio=preview();liveMini=preview();
-  byId('paper').after(liveStudio);
-  miniEl('meter').after(liveMini);
+  takeCount=document.createElement('span');
+  takeCount.id='takeCount';
+  takeCount.hidden=true;
+  engineChip.after(takeCount);
+  liveStudio=makePreview(editor);
+  liveMini=makePreview(mEditor);
+  const recall=document.createElement('button');
+  recall.id='recallChrome';
+  recall.textContent='Afficher le compagnon Chrome';
+  recall.onclick=recallChrome;
+  document.querySelector('#settings .scroll').append(recall);
   window.chrome.webview.addEventListener('message',({data})=>{
     if(data?.kind==='engines'){
       try{if(localStorage.getItem('md002a.engine')==='chrome')host(['engine','chrome'])}catch{}
     }
+    if(data?.kind==='companion'){
+      if(data.state==='manual')voiceNote('Fenêtre non vérifiée. Réduis Chrome à la main.');
+      if(data.state==='missing')voiceNote('Compagnon introuvable. Réessaie Chrome.');
+      return;
+    }
     if(data?.kind==='occupied')voiceNote('Libération en cours. Réessaie.');
     if(data?.kind!=='engine')return;
+    if(chromeState!==data.state&&['ready','off','linking'].includes(data.state))clearFeedback();
     chromeState=data.state;
     engineName=chromeState==='off'?'whisper':'chrome';
     try{localStorage.setItem('md002a.engine',engineName)}
     catch{voiceNote('Choix non mémorisé.')}
     render();
+    if(chromeState==='disconnected')showFeedback('! Connexion interrompue',true);
     if(['disconnected','denied','missing','unavailable'].includes(chromeState))
       voiceNote('Choisis Whisper ou réessaie Chrome.');
     if(chromeState==='uncertain')voiceNote('Arrêt incertain. Ferme Chrome dédié et relance Ma Dictée.');

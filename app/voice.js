@@ -27,6 +27,16 @@ function paintVoice(){
 
 function protectGestures(win){
   if(!realVoice())return;
+  win.addEventListener('keydown',e=>{
+    if(e.key==='Escape'&&recording&&!win.document.querySelector('dialog[open]')){
+      e.preventDefault();e.stopImmediatePropagation();cancelVoice();
+    }
+  },true);
+  win.addEventListener('pointerdown',e=>{
+    if(mode==='hold'&&e.button===0&&e.target.closest?.('#miniMic'))holdPointer=e.pointerId;
+  },true);
+  for(const name of ['pointerup','pointercancel','lostpointercapture'])
+    win.addEventListener(name,e=>{if(holdPointer===e.pointerId)holdPointer=null},true);
   win.document.documentElement.dataset.voice=window.mdSpeech;
   for(const type of ['pointerdown','click','keydown','keyup']){
     win.addEventListener(type,e=>{
@@ -67,6 +77,7 @@ function startVoice(){
   if(engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
   const op=request('take');
   if(!op)return voiceNote('Micro indisponible.');
+  clearFeedback();
   stop();
   const replace=repeatVoice&&validVoice()?lastVoice:null;
   repeatVoice=null;
@@ -86,12 +97,22 @@ function stopVoice(){
   sendVoice('stop');
 }
 function finishVoice(result,note,error){
-  const op=voiceTake.op;
+  const {op,target}=voiceTake;
+  if((result==='cancelled'||result==='silence'||result==='failed')&&
+      editRevision===target.revision&&editor.value===target.document.text&&editor.value===mEditor.value){
+    for(const [field,before] of [[editor,target.studio],[mEditor,target.mini]]){
+      field.setSelectionRange(before.start,before.end,before.direction);
+      field.scrollTop=before.scroll;
+    }
+  }
   voiceTake=null;
   recording=false;
   trace(op,'finish',result,error);
   render();
   if(note)voiceNote(note);
+  if(result==='silence'||result==='cancelled')showFeedback(result==='silence'?'○ Aucune parole':'↶ Prise annulée');
+  if(['stored_partial','failed','mismatch','conflict'].includes(result))
+    showFeedback(result==='stored_partial'?'! Sauvegarde incomplète':result==='conflict'?'! Texte modifié':'! Prise non validée',true);
 }
 
 function validVoice(){
@@ -138,7 +159,7 @@ function decideVoice(words){
       return finishVoice('refused','Aucune dictée applicable.');
     if(order==='reprise'){
       repeatVoice=true;
-      finishVoice('armed','Reprise prête. Dicte la correction.');
+      finishVoice('armed');
       if(mode==='switch'&&(pip||window).document.hasFocus()&&!document.querySelector('dialog[open]'))beginTake();
       return;
     }
@@ -157,6 +178,8 @@ function decideVoice(words){
   }
   stop();
   simulation=op;
+  const layer=format==='studio'?liveStudio:liveMini;
+  const scroll=!layer.hidden?layer.scrollTop:null;
   let outcome;
   try{outcome=insertTake(phrase,{...plan,op,target,order})}
   finally{simulation=null}
@@ -165,8 +188,10 @@ function decideVoice(words){
     return finishVoice(outcome.result,null,outcome.error);
   }
   lastVoice=order?null:{session,revision:editRevision,after:outcome.expected,undo:undoPoint,start:plan.start,end:outcome.caret};
-  finishVoice(outcome.result,outcome.result==='stored_partial'?'Sauvegarde incomplète. Copie ton texte.':
-    order?(order==='annule'?'Dictée annulée.':'Effacé · ↶ pour restaurer'):null);
+  if(!order&&scroll!=null)layer.field.scrollTop=scroll;
+  const partial=outcome.result==='stored_partial';
+  finishVoice(outcome.result,partial?'Sauvegarde incomplète. Copie ton texte.':null);
+  if(!partial)showFeedback(confirmedAction(order,replace,start!==end,plan.fragment));
 }
 
 function receiveVoice(data){
@@ -174,7 +199,9 @@ function receiveVoice(data){
   const {state,cause}=data, prior=voiceTake.state;
   if(state==='preview'&&voiceTake.engine==='chrome'&&['listening','closing'].includes(prior)){
     voiceTake.preview=(data.stable+' '+data.draft).trim();
-    drawPreview(data.stable,data.draft);
+    voiceTake.stable=data.stable;
+    voiceTake.draft=data.draft;
+    drawPreview();
     return;
   }
   if(state==='cancelled'){offerInterrupted();return finishVoice('cancelled','Prise interrompue.')}
@@ -187,7 +214,9 @@ function receiveVoice(data){
     const message={
       model:'Modèle absent ou invalide. Relance Prepare-Models.ps1.',
       absent:'Aucun micro. Branche ou redirige une entrée Windows.',
-      denied:'Autorise le micro pour les applis de bureau dans Windows.',
+      denied:voiceTake.engine==='chrome'?'Vérifie les accès du site Chrome et de Windows.':'Autorise le micro pour les applis de bureau dans Windows.',
+      site:'Micro bloqué pour ce site Chrome.',
+      service:'Service de dictée Chrome indisponible.',
       open:'Micro indisponible. Vérifie les accès Windows.',
       lost:'Micro interrompu. Vérifie la connexion.',
       busy:'Micro occupé. Réessaie.',
@@ -201,7 +230,12 @@ function receiveVoice(data){
       decode:'Transcription impossible. Réessaie.'
     }[cause]||'Délai dépassé. Réessaie.';
     log('error',message);
-    finishVoice('failed',message);
+    finishVoice(cause==='no_speech'?'silence':'failed',message);
+    if(cause==='site')showFeedback('! Accès refusé dans Chrome',true);
+    if(cause==='absent')showFeedback('! Aucun micro',true);
+    if(cause==='denied'||cause==='open')showFeedback('! Vérifie les accès micro',true);
+    if(cause==='service')showFeedback('! Service indisponible',true);
+    if(cause==='network'||cause==='disconnected')showFeedback('! Connexion interrompue',true);
     if(data.available)recoverVoice(data.available,'Prise incomplète · aucun ordre exécuté');
     return;
   }
@@ -210,7 +244,7 @@ function receiveVoice(data){
     elapsed=seconds;
     byId('clock').textContent=miniEl('miniClock').textContent=
       String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0');
-    if(state==='meter')for(const box of [mini,byId('rail')])box.style.setProperty('--level',String(.09+.91*data.level/100));
+    if(state==='meter')for(const box of [mini,byId('rail')])box.style.setProperty('--level',String(data.level==null ? .09 : .09+.91*data.level/100));
   }else if(state==='listening'&&prior==='opening'){
     takeStart=Date.now();
     elapsed=0;

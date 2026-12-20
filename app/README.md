@@ -1,10 +1,16 @@
 # Ma Dictée pour Windows · Alpes
 
+## La Capsule télécommande · MD-002b
+
+[Guide de recette et compilation](Moteurs.md) · [Rapport illustré](../reports/MD-002b.md)
+
+En Bascule, ouvrir et refermer le Mini pendant la dictée conserve la prise en cours. La Capsule indique le niveau et le nombre de mots. Le Mini et Studio affichent l’aperçu à l’emplacement visé. Chrome se réduit une fois prêt. Le profil de recette 0.2.2 est distinct des précédents.
+
 ## Choisir Whisper ou Chrome · MD-002a
 
 [Guide de recette, permissions et compilation](Moteurs.md) · [Rapport et mesures](../reports/MD-002a.md)
 
-La version actuelle démarre sur Whisper en profil vierge. Chrome · Web Speech est facultatif et peut envoyer la voix à distance. Son aperçu évolue pendant la prise. La bascule se trouve dans Studio ou sous le niveau sonore du Mini et de la Capsule. Le profil de recette MD-002a est indépendant de MD-002. Depuis cette version, la compilation et le lancement nécessitent aussi le runtime ASP.NET Core 10.
+La version 0.2.1 démarre sur Whisper en profil vierge. Chrome · Web Speech est facultatif et peut envoyer la voix à distance. Son aperçu évolue pendant la prise. La bascule se trouve dans Studio ou sous le niveau sonore du Mini et de la Capsule. Le profil de recette MD-002a est indépendant de MD-002. Depuis cette version, la compilation et le lancement nécessitent aussi le runtime ASP.NET Core 10.
 
 ## Dictée française locale · MD-002
 

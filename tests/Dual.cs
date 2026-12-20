@@ -52,6 +52,7 @@ internal static partial class Program
         await SelectChrome();
         await Until("chromeState==='permission'",16000);
         await Photo("permission");
+        await WindowState(false,"attente");
         await Check("Pas d’écoute","selectEngine('whisper');return !voiceTake&&!recording");
         await Until("chromeState==='off'");
         await Task.Delay(1000);
@@ -78,7 +79,7 @@ internal static partial class Program
             await main.View.ExecuteScriptAsync(hold?"format==='studio'?beginTake():miniStart()":"mMic.click()");
             await Until("voiceTake?.state==='listening'");
             long openedAt=timer.ElapsedMilliseconds;
-            await Until("!liveStudio.hidden && !liveMini.hidden && recording");
+            await Until("recording && voiceTake.preview?.length && (format==='studio'?!liveStudio.hidden:format==='mini'?!liveMini.hidden:!takeCount.hidden&&liveMini.hidden)");
             Console.WriteLine($"écoute={openedAt} aperçu={timer.ElapsedMilliseconds}");
             await Photo("direct-"+mode,floating);
             await Task.Delay((int)Math.Max(0,4600-timer.ElapsedMilliseconds));
@@ -156,7 +157,7 @@ internal static partial class Program
             if(!hold)await Pointer("mouseReleased");
             await Until("voiceTake?.state==='listening'");
             long audio=clock.ElapsedMilliseconds;
-            await Until("!liveMini.hidden&&liveMini.textContent.length>0");
+            await Until("voiceTake.preview?.length&&liveMini.hidden&&!takeCount.hidden&&miniEl('meter').getBoundingClientRect().height>0");
             Console.WriteLine($"{name} écoute={audio} aperçu={clock.ElapsedMilliseconds}");
             await Check("Rien de publié pendant l’aperçu",$"return listItems(takePrefix).length==={count} && recording");
             await Photo(name+"-live",true);

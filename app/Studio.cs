@@ -18,11 +18,15 @@ internal sealed partial class Studio : Form
     private string currentView = "mini";
     private readonly Voice? voice;
     private readonly ChromeVoice? chrome;
+    internal readonly CompanionWindow Companion;
+    readonly Action<System.Diagnostics.ProcessStartInfo>? configureBrowser;
     private readonly string speechMode;
     internal Studio(string profile, string environment = "test", string? logs = null, int port = 0, SpeechSource? speech=null,
-        Action<string>? chromeLauncher=null,int chromePort=ChromeLink.Port)
+        Action<string>? chromeLauncher=null,int chromePort=ChromeLink.Port,
+        Action<System.Diagnostics.ProcessStartInfo>? configureTestBrowser=null)
     {
         this.profile = profile;
+        if(speech?.Test==true)configureBrowser=configureTestBrowser;
         Trace = new(logs ?? Path.Join(profile, "Logs"), environment);
         if (environment=="bench" || (environment=="test" && port!=0))
         {
@@ -31,9 +35,10 @@ internal sealed partial class Studio : Form
         }
         pulse.Tick += (_,_) => { chrome?.Pulse();Trace.Sweep(); RefreshDiagnostic(); };
         pulse.Start();
+        Companion=new(Reply,Trace);
         if(speech!=null){
             voice=new(speech,Trace,Reply);
-            chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort);
+            chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort,state=>Companion.Update(state));
         }
         speechMode=speech==null?"simulation":speech.Test?"audio":"local";
         Text = "Ma Dictée · Alpes · "+(speech==null?"Audio simulé":speech.Test?"Audio de test":"Dictée réelle");
@@ -61,9 +66,12 @@ internal sealed partial class Studio : Form
             Environment.SpecialFolder.LocalApplicationData}.Select(folder=>
             Path.Join(Environment.GetFolderPath(folder),"Google","Chrome","Application","chrome.exe")).FirstOrDefault(File.Exists);
         if(browser==null)throw new FileNotFoundException();
-        var start=new System.Diagnostics.ProcessStartInfo(browser){UseShellExecute=false};
+        var start=new System.Diagnostics.ProcessStartInfo(browser){
+            UseShellExecute=false,WindowStyle=System.Diagnostics.ProcessWindowStyle.Normal
+        };
+        configureBrowser?.Invoke(start);
         foreach(var option in new[]{"--user-data-dir="+Path.Join(profile,"Chrome"),"--no-first-run",
-            "--no-default-browser-check","--window-size=520,380","--app="+url})start.ArgumentList.Add(option);
+            "--no-default-browser-check","--window-size=320,180","--app="+Companion.Prepare(browser,url)})start.ArgumentList.Add(option);
         System.Diagnostics.Process.Start(start)?.Dispose();
     }
 
@@ -189,7 +197,8 @@ internal sealed partial class Studio : Form
             if (fields[0]!="confirm" && fields.Any(v=>v.Length>128)) return;
             if (fields[0]=="trace") { Trace.Accept(fields); return; }
             if (closing) return;
-            if(fields is ["engine","whisper" or "chrome"] && ready&&!showing&&chrome!=null){
+            if(fields is ["companion"]&&chrome is {Enabled:true,Idle:true})Companion.Recall();
+            else if(fields is ["engine","whisper" or "chrome"] && ready&&!showing&&chrome!=null){
                 if(voice!.Idle && chrome.Idle)chrome.Select(fields[1]=="chrome");
                 else Reply(new{kind="occupied"});
             }
@@ -222,9 +231,11 @@ internal sealed partial class Studio : Form
                     View.Focus();
                 }
                 else Panel.Present(mode=="slim",Bounds);
-                Trace.WindowResult(id,dock,Panel.Visible!=dock && (dock ||
+                bool fits=Panel.Visible!=dock && (dock ||
                     Panel.TopMost && Panel.Width==Panel.LogicalToDeviceUnits(mode=="slim"?375:408) &&
-                    Panel.Height==Panel.LogicalToDeviceUnits(mode=="slim"?76:352)));
+                    Panel.Height==Panel.LogicalToDeviceUnits(mode=="slim"?76:352));
+                Trace.WindowResult(id,dock,fits);
+                if(!dock)Reply(new{kind="panel",mode,fits});
             }
             else DiagnosticMessage(fields);
         }
@@ -279,6 +290,7 @@ internal sealed partial class Studio : Form
         if (disposing && !IsDisposed)
         {
             pulse.Dispose();
+            Companion.Update("off");
             chrome?.Dispose();
             voice?.Dispose();
             Trace.Shutdown();

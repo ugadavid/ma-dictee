@@ -31,7 +31,7 @@ internal sealed class Diagnostics : IDisposable
         ["close"]=("protected",5), ["save"]=("verified",4), ["open"]=("restored",4),
         ["copy"]=("accepted",5), ["detach"]=("visible",4), ["dock"]=("attached",4),
         ["format"]=("rendered",4), ["take"]=("inserted",180), ["runtime"]=("healthy",5),
-        ["lifecycle"]=("shutdown",5)
+        ["companion"]=("verified",4), ["lifecycle"]=("shutdown",5)
     };
     internal static readonly string[] Steps = ["request","webview","page","write","read","protect",
         "warning","clipboard","move","simulate","finish","shutdown","dispatch","archive","load","decision","verify"];
@@ -43,7 +43,7 @@ internal sealed class Diagnostics : IDisposable
     internal static readonly string[] Results = ["requested","pending","verified","cleared","kept_copy_available",
         "failed","mismatch","conflict","refused","cancelled","restored","accepted","rendered","inserted",
         "uncaught","rejected","unavailable","unchanged","simulating","short","ready",
-        "silence","command","dictation","applied","armed","stored_partial"];
+        "silence","command","dictation","applied","armed","stored_partial","mini","slim"];
 
     private sealed class Operation(string action, string view, long start)
     {

@@ -1,29 +1,37 @@
 'use strict';
 // Cette page ignore le document, les alias et toutes les commandes métier.
-const key=location.hash.slice(1);
+const [key,marker]=location.hash.slice(1).split(':');
+if(/^[a-f0-9]{16}$/.test(marker))document.title='Alpes · '+marker;
 history.replaceState(null,'','/');
 const channel=new WebSocket('ws://'+location.host+'/speech',key);
 const message=document.querySelector('p'), button=document.querySelector('button');
 const Recognizer=window.SpeechRecognition||window.webkitSpeechRecognition;
-let active=null,granting=false,lastPing=Date.now();
+let active=null,granting=false,lastPing=Date.now(),permissionStatus;
 function send(data){
   if(channel.readyState===WebSocket.OPEN)channel.send(JSON.stringify(data));
 }
 function status(code,label){
   message.textContent=label;
-  button.hidden=code!=='permission'&&code!=='denied';
+  button.hidden=!['permission','denied','absent','site'].includes(code);
   send([code]);
 }
 function available(){
-  status('ready','Prêt. Tu peux réduire Chrome et dicter depuis Ma Dictée.');
+  status('ready','Prêt · Micro coupé');
 }
 async function inspect(){
   if(!Recognizer)return status('missing','Web Speech indisponible.');
   try{
-    const p=await navigator.permissions.query({name:'microphone'});
-    if(p.state==='granted')available();
-    else status(p.state==='denied'?'denied':'permission','Autorise le microphone pour ce profil Chrome dédié. La dictée démarrera ensuite depuis Ma Dictée.');
+    const p=permissionStatus=await navigator.permissions.query({name:'microphone'});
+    p.onchange=()=>{
+      if(!active&&!granting&&channel.readyState===WebSocket.OPEN)showPermission(p.state);
+    };
+    showPermission(p.state);
   }catch{status('permission','Clique pour autoriser le microphone.')}
+}
+function showPermission(state){
+    if(state==='granted')available();
+    else if(state==='denied')status('site','Micro bloqué. Vérifie le site dans Chrome, puis les accès Windows.');
+    else status('permission','Autorise ce profil Chrome. Tu pourras ensuite dicter dans Ma Dictée.');
 }
 button.onclick=async e=>{
   if(!e.isTrusted||active||granting)return;
@@ -34,7 +42,10 @@ button.onclick=async e=>{
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     stream.getTracks().forEach(t=>t.stop());
     available();
-  }catch{status('denied','Vérifie le micro et les permissions du site, puis réessaie.')}
+  }catch(error){
+    if(error.name==='NotFoundError')status('absent','Micro absent. Vérifie la connexion.');
+    else status('denied','Accès impossible. Vérifie le site dans Chrome et les autorisations Windows.');
+  }
   finally{granting=false;button.disabled=false}
 };
 function emit(t,kind,detail=null){
@@ -70,7 +81,14 @@ function done(t){
   if(!t.track)emit(t,'released');
   emit(t,'end',t.error||(t.stopping?'ok':'interrupted'));
   active=null;
-  message.textContent='Micro coupé. Retourne dans Ma Dictée.';
+  if(t.error==='site'||t.error==='not-allowed'){
+    if(permissionStatus?.state==='granted')status('denied','Vérifie les accès Windows et Chrome. La cause reste incertaine.');
+    else showPermission(permissionStatus?.state);
+  }
+  else if(t.error==='absent')status('absent','Aucun micro détecté. Vérifie la connexion.');
+  else if(t.error==='audio-capture')status('denied','Micro indisponible. Vérifie sa connexion et les accès Windows.');
+  else if(t.error==='service-not-allowed')status('service','Service vocal indisponible. Réessaie dans Ma Dictée.');
+  else message.textContent='Micro coupé · Ma Dictée';
 }
 function stop(t,cancel){
   t.stopping=true;
@@ -98,7 +116,7 @@ async function start(id,spoken){
     r.onerror=e=>{t.error=e.error;release(t)};
     r.onend=()=>done(t);
     const permission=await navigator.permissions.query({name:'microphone'});
-    if(permission.state!=='granted'){t.error='not-allowed';done(t);return}
+    if(permission.state!=='granted'){t.error=permission.state==='denied'?'site':'not-allowed';done(t);return}
     if(t.stopping){t.error='aborted';done(t);return}
     const stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}});
     t.track=stream.getAudioTracks()[0];
@@ -109,10 +127,14 @@ async function start(id,spoken){
     r.start(t.track);
     t.started=true;
     meter(t,stream);
-  }catch(e){t.error=e.name==='NotAllowedError'?'not-allowed':'audio-capture';done(t)}
+  }catch(e){
+    t.error=e.name==='NotAllowedError'?'not-allowed':e.name==='NotFoundError'?'absent':'audio-capture';
+    done(t);
+  }
 }
 function leave(){
   if(active)stop(active,true);
+  if(permissionStatus)permissionStatus.onchange=null;
   channel.close();
   button.hidden=true;
   message.textContent='Liaison terminée. Tu peux fermer cette fenêtre.';

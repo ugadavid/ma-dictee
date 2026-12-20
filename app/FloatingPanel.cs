@@ -39,9 +39,12 @@ internal sealed class FloatingPanel : Form
         var origin = Visible ? Location : new Point(main.Right - LogicalToDeviceUnits(438),
             main.Top + main.Height / 3);
         Fit(origin);
-        if (!Visible) Show();
-        Activate();
-        View.Focus();
+        if (!Visible)
+        {
+            Show();
+            Activate();
+            View.Focus();
+        }
     }
 
     internal void MoveWithPointer(int x, int y)

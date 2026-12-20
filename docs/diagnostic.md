@@ -32,9 +32,15 @@ Valider avec le service l’identité par application et par environnement, les 
 
 ## Adaptation Windows de Ma Dictée
 
+### Capsule télécommande · MD-002b
+
+Le profil de recette 0.2.2 écrit dans `%LOCALAPPDATA%\MaDictee\MD-002b\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D et « Quelque chose n’a pas fonctionné » conservent les deux dernières minutes. My Tickets reste déconnecté.
+
+L’action `companion` distingue le résultat Windows `visible`, `minimized` ou `manual`. Une fenêtre ambiguë ou une réduction non confirmée produit `window_unverified`. Les changements de format sont corrélés à la prise par `move/mini` ou `move/slim`. L’action `format` vérifie séparément le rendu. Le lien et la permission apparaissent dans le suivi vocal. Une seule fin de prise est enregistrée. Aucune hypothèse, clé, mesure de niveau ou valeur de compteur n’est journalisée.
+
 ### Deux moteurs · MD-002a
 
-Pour la recette actuelle, chercher dans `%LOCALAPPDATA%\MaDictee\MD-002a\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D, le bouton « Quelque chose n’a pas fonctionné », l’aperçu des deux dernières minutes, la copie et le dossier restent accessibles. Aucun transport My Tickets.
+Pour la recette 0.2.1, chercher dans `%LOCALAPPDATA%\MaDictee\MD-002a\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D, le bouton « Quelque chose n’a pas fonctionné », l’aperçu des deux dernières minutes, la copie et le dossier restent accessibles. Aucun transport My Tickets.
 
 Sur l’UUID d’une prise, lire `engine` pour la demande, `link` pour la voie locale ou la liaison et `used` pour le moteur engagé. `permission/windows` signifie que l’accès dépend du pilote Windows. Pour Chrome, `permission/granted` atteste une piste obtenue. `service/ready` puis `capture/ready` distinguent démarrage et audio. Une erreur préalable peut laisser `used` absent. Le premier provisoire produit un seul `interim/ready`. Aucune hypothèse ni mesure de niveau n’est journalisée.
 

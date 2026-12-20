@@ -51,7 +51,7 @@ internal static partial class Program
         public void Dispose(){}
     }
     static SpeechSource Fixture(string phase)=>new(()=>new Input(),()=>phase switch {
-        "audio" or "audio-orders" or "local-view" or "chrome-live" or "chrome-reading" or "duo"=>new LocalWhisper(Path.Join("..","models")),
+        "audio" or "audio-orders" or "local-view" or "chrome-live" or "chrome-reading" or "duo" or "remote-local"=>new LocalWhisper(Path.Join("..","models")),
         "missing"=>new LocalWhisper("inexistant"),
         _=>new Controlled()
     },phase!="local-view");
@@ -108,7 +108,7 @@ internal static partial class Program
                 "Input.dispatchMouseEvent",JsonSerializer.Serialize(new{type,x=coords[0],y=coords[1],button="left",clickCount=1}));
             await Pointer("mousePressed");
             await Until("voiceTake?.state==='listening'");
-            await Task.Delay(1050);
+            await Until("miniEl('miniClock').textContent==='00:01'",1900);
             await Check("Chronomètre","return miniEl('miniClock').textContent==='00:01'");
             await Pointer("mouseReleased");
             await Until("!voiceTake");

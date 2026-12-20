@@ -89,6 +89,15 @@ handle.addEventListener('lostpointercapture', () => { grip = null; });
 window.chrome.webview.addEventListener('message', e => {
   if (e.data === 'dock') redock();
   if (e.data === 'blur') voiceBlur();
+  if (pip&&e.data?.kind==='panel'&&format===e.data.mode){
+    if(!e.data.fits){
+      mini.classList.add('slim');
+      format='slim';
+      host(['scene',scene()]);
+      flash('Taille non vérifiée. Le micro reste accessible.',true);
+    }
+    if(voiceTake)drawPreview();
+  }
 });
 
 function prepareClose() {

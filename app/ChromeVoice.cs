@@ -3,14 +3,15 @@ using System.Text.Json;
 
 namespace MaDictee;
 
-internal sealed class ChromeVoice(Diagnostics trace,Action<object> reply,Action<string> launch,int port) : IDisposable
+internal sealed class ChromeVoice(Diagnostics trace,Action<object> reply,Action<string> launch,int port,Action<string> window) : IDisposable
 {
     sealed class Capture(Guid id)
     {
         internal readonly Guid Id=id;
         internal readonly Stopwatch Clock=Stopwatch.StartNew();
         internal long? Stop,Audio;
-        internal int Sequence,Level;
+        internal int Sequence;
+        internal int? Level;
         internal string[] Confirmed=[];
         internal bool Released,Interim,Cancelled,Granted,Limit;
         internal string Stable="",Draft="";
@@ -25,6 +26,7 @@ internal sealed class ChromeVoice(Diagnostics trace,Action<object> reply,Action<
     void Status(string value)
     {
         state=value;
+        window(value);
         reply(new{kind="engine",state});
     }
 
@@ -106,7 +108,7 @@ internal sealed class ChromeVoice(Diagnostics trace,Action<object> reply,Action<
         if(packet.GetArrayLength()==1&&take==null){
             string? value=Token(packet[0]);
             if(value=="grant")opening=Environment.TickCount64;
-            if(value is "ready" or "denied" or "missing" or "grant" or "permission")Status(value);
+            if(value is "ready" or "denied" or "missing" or "grant" or "permission" or "absent" or "site" or "service")Status(value);
             return;
         }
         if(packet.GetArrayLength()!=4||take is not {} t||Token(packet[0])!=t.Id.ToString()||
@@ -150,10 +152,12 @@ internal sealed class ChromeVoice(Diagnostics trace,Action<object> reply,Action<
                 if(!t.Stop.HasValue||code!="ok"||t.Draft.Length!=0||!t.Audio.HasValue){
                     if(!t.Granted)trace.Record(id,"permission",code=="not-allowed"?"refused":"unconfirmed");
                     Fail(code switch{
-                        "not-allowed" or "service-not-allowed"=>"denied","audio-capture"=>"absent",
+                        "not-allowed"=>"denied","service-not-allowed"=>"service","site"=>"site","absent"=>"absent","audio-capture"=>"open",
                         "network"=>"network","no-speech"=>"no_speech",_=>"incomplete"
                     });
-                    if(code is "not-allowed" or "service-not-allowed")Status("denied");
+                    if(code=="not-allowed")Status("denied");
+                    if(code=="service-not-allowed")Status("service");
+                    if(code=="site")Status("site");
                     return;
                 }
                 take=null;

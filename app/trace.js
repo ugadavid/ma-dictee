@@ -103,10 +103,18 @@ function endTake(){
   }finally{simulation=null}
 }
 function setFormat(next){
-  if(format!==next)cancelVoice();
+  const crossing=(format==='mini'&&next==='slim')||(format==='slim'&&next==='mini');
+  if(crossing&&voiceTake&&holdPointer!=null&&mMic.hasPointerCapture(holdPointer))
+    return voiceNote('Relâche le micro avant de changer de format.');
+  if(format!==next&&!crossing)cancelVoice();
   const op=request('format');
   core_setFormat(next,op);
   host(['scene',scene()]);
+  if(crossing&&voiceTake){
+    const fits=mini.classList.contains('slim')===(next==='slim')&&!mini.hidden&&mMic.offsetWidth>0;
+    trace(voiceTake.op,'move',fits?next:'mismatch');
+    drawPreview();
+  }
   if(!pip || next==='studio' || op?.view==='floating-'+next)
     trace(op,'finish',format===next && mini.hidden===(next==='studio') &&
       (next==='studio'||mini.classList.contains('slim')===(next==='slim'))?'rendered':'mismatch');

@@ -30,6 +30,7 @@ Replace-AlpsText 'draftTimer=setTimeout(' 'draftTimer=visibleTimeout('
 Replace-AlpsText 'clearTimeout(miniTimer)' 'miniTimer?.()'
 Replace-AlpsText 'miniTimer=setTimeout(' 'miniTimer=visibleTimeout('
 Replace-AlpsText 'function flash(text){' "function flash(text,warning=false){miniEl('miniToast').classList.toggle('takeWarning',warning);"
+Replace-AlpsText "if(mEditor.selectionEnd===mEditor.value.length)mEditor.scrollTop=mEditor.scrollHeight;" "if(!voiceTake&&mEditor.selectionEnd===mEditor.value.length)mEditor.scrollTop=mEditor.scrollHeight;"
 # Une sélection peut évoluer dans Studio sans modification du texte.
 Replace-AlpsText "mEditor.onselect=mEditor.onblur=saveCaret;" "mEditor.onblur=saveCaret;"
 Replace-AlpsText "miniEl('miniCount').textContent=n+(n>1?' mots':' mot');" "if(!miniEl('miniCount').dataset.bad)miniEl('miniCount').textContent=n+(n>1?' mots':' mot');"
@@ -99,5 +100,5 @@ Replace-AlpsText "byId('tryTake').hidden=!takes;" "byId('tryTake').hidden=realVo
 Replace-AlpsText "miniEl(name).disabled=!editor.value||recording;" "miniEl(name).disabled=!editor.value||recording;paintVoice();"
 Replace-AlpsText 'duration:Math.max(1,Math.round((Date.now()-takeStart)/1000))' 'duration:realVoice()?elapsed:Math.max(1,Math.round((Date.now()-takeStart)/1000))'
 Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/engine.css") + '</style>')
-Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
+Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/preview.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline
