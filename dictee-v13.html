@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="fr">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dictée française · v13</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f2e9;color:#193633;font:1rem/1.4 system-ui}
+.layout{display:grid;grid-template-columns:minmax(15rem,21rem) minmax(0,1fr);gap:1.5rem;max-width:94rem;margin:auto;padding:clamp(.75rem,2vw,1.75rem)}
+main{min-width:0;display:grid;align-content:start;gap:.65rem}
+h1{font:normal 2.3rem/1.08 Georgia;margin:0}
+aside{align-self:start;background:#e9eee8;border-radius:.65rem;padding:1rem}
+aside h2{font-size:1rem;margin:0 0 .5rem}
+#events{list-style:none;margin:0;padding:0;overflow:auto;max-height:calc(100dvh - 8rem);font:.82rem/1.45 ui-monospace,monospace}
+#events li{border-top:1px solid #cad5ce;padding:.3rem 0}time,small,#pending{color:#465853}
+fieldset{min-width:0;margin:0;border:1px solid #adbcb6;border-radius:.5rem;padding:.4rem .7rem .6rem}legend,label[for=transcript]{font-weight:650}
+.row{display:flex;align-items:center;flex-wrap:wrap;gap:.4rem .9rem}
+button,select{font:inherit;max-width:100%;padding:.4rem .7rem;border-radius:.4rem}button{border:0;background:#135f55;color:white;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+textarea{display:block;width:100%;height:clamp(7rem,33dvh,26rem);resize:vertical;border:1px solid #859993;border-radius:.5rem;padding:.7rem;font:inherit;color:inherit;background:#fffefa}
+p{margin:0}#pending{font-style:italic;max-height:4em;overflow:auto}#pending:empty,#readStatus:empty{display:none}
+#copy{margin-left:auto}#voice{min-width:0}input{accent-color:#135f55}
+@media(max-width:780px){.layout{display:flex;flex-direction:column}aside{order:2;width:100%}#events{max-height:12rem}}
+dialog{width:min(44rem,94vw);border:1px solid #859993;border-radius:.6rem;color:inherit}dialog::backdrop{background:#19363366}dialog form{display:grid;gap:.7rem}.aliasRow{display:grid;grid-template-columns:1fr 1fr auto;gap:.4rem;margin-bottom:.35rem}.aliasRow input{width:100%;padding:.4rem;font:inherit}.player{display:inline-flex;align-items:center;gap:.35rem}.player button{width:2.25rem;height:2.25rem;padding:0}.player progress{width:6rem;accent-color:#135f55}#helpBox{max-height:85dvh;overflow:auto;padding:1.2rem}#helpBox::backdrop{background:#19363388}#helpBox h2,#helpBox h3{margin:.6rem 0 .25rem}#helpBox p{margin-bottom:.65rem}#helpOpen{border-radius:50%;width:2rem;height:2rem;padding:0;font-weight:bold}#helpBox header{display:flex;align-items:center;justify-content:space-between;gap:1rem;background:#fff}#helpBox header h2{margin:0}#helpBox details{margin:.65rem 0;border-top:1px solid #cad5ce;padding-top:.45rem}#helpBox summary{cursor:pointer;font-weight:650}#helpBox details p{margin:.55rem 0}#helpBox code{overflow-wrap:anywhere}#readingView{height:clamp(7rem,33dvh,26rem);overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid #859993;border-radius:.5rem;padding:.7rem;background:#fffefa}#readingView mark{background:#ffdb77;color:#193633;border-radius:.18rem}#readingView mark.passage{background:#eee7ce}textarea[hidden]{display:none}</style>
+<div class="layout"><aside><div class="row"><h2>Journal de débogage</h2><button id="clearLog">Vider</button></div><ol id="events" aria-label="Actions récentes"></ol></aside><main>
+<div class="row"><h1>Dictée française</h1><button id="helpOpen" type="button" aria-label="Ouvrir l’aide" aria-haspopup="dialog" title="Comment ça marche ?">?</button></div>
+<fieldset id="modes">
+<legend>Ponctuation</legend>
+<div class="row"><label><input type="radio" id="automatic" name="mode" checked> Automatique</label>
+<label><input type="radio" id="spoken" name="mode"> Dictée</label><small id="hint"></small></div></fieldset>
+<div class="row"><label>Micro <select id="micMode"><option value="hold">Maintenir</option><option value="switch">Bascule</option></select></label><button id="toggle">Maintenir Espace pour dicter</button><span id="status" role="status">Micro au repos.</span></div>
+<div class="row"><label for="transcript">Transcription</label><small id="counts"></small><button id="undo" disabled>Annuler la dernière prise</button><button id="editAliases">Mes alias</button><small id="copyStatus" role="status"></small><button id="clearText">Effacer tout</button><button id="copy" type="button">Copier tout le texte</button></div>
+<textarea id="transcript" placeholder="Les phrases confirmées apparaîtront ici."></textarea><div id="readingView" hidden tabindex="0" aria-label="Transcription en cours de lecture"></div>
+<p id="pending" aria-label="Transcription provisoire"></p>
+<fieldset id="playback"><legend>Écouter le texte</legend>
+<div class="row"><label for="voice">Voix</label>
+<select id="voice"></select>
+<div class="player"><button id="play" type="button" aria-label="Lire" title="Lire">▶</button><button id="silence" type="button" disabled aria-label="Arrêter" title="Arrêter">■</button><progress id="progress" max="1" value="0" aria-label="Progression de lecture"></progress></div>
+</div><div id="readStatus" role="status"></div></fieldset>
+<small>Échap quitte la correction pour reprendre la dictée. Le texte reste dans cette page jusqu’à sa fermeture ou son actualisation. Chrome peut transmettre le son à son service de reconnaissance.</small>
+</main></div>
+<dialog id="aliasesDialog"><form id="aliasForm"><h2>Mes alias</h2><div class="aliasRow"><strong>Ce que je dis</strong><strong>Ce que la page écrit</strong></div><div id="aliasRows"></div><button id="addAlias" type="button">Ajouter un alias</button><small id="aliasMessage" role="status"></small><div class="row"><button>Enregistrer</button><button type="button" id="closeAliases">Annuler</button></div></form></dialog>
+<dialog id="helpBox" aria-labelledby="helpTitle">
+<header><h2 id="helpTitle">Sous le capot de la dictée</h2><button id="helpClose" type="button" autofocus>Fermer</button></header>
+<p><b>Trois acteurs interviennent.</b> Python livre le fichier. Le JavaScript de l’onglet pilote les opérations et transforme le texte. Chrome fournit les interfaces de reconnaissance et de synthèse vocales.</p>
+<details open><summary>Chargement · pourquoi Python peut ensuite s’arrêter</summary>
+<p>À l’ouverture de l’URL sur <code>127.0.0.1:8000</code>, Chrome envoie une requête HTTP au serveur Python. Sa réponse contient le HTML, le CSS et le JavaScript dans un seul fichier. Chrome construit le DOM et le script relie les boutons et les touches à leurs gestionnaires d’événements.</p>
+<p>Après ce chargement, la page et ses variables vivent en mémoire dans l’onglet. Le code de dictée ne fait aucun appel HTTP à Python. Même avec un cache vide, un onglet déjà ouvert peut donc continuer à fonctionner après l’arrêt du serveur. Un nouveau chargement peut en revanche avoir besoin du serveur.</p></details>
+<details open><summary>Une prise, de la touche Espace au texte</summary>
+<p><b>1. Demande de démarrage.</b> Un événement clavier ou pointeur appelle <code>press()</code>. <code>startSession()</code> crée un objet <code>SpeechRecognition</code> (ou <code>webkitSpeechRecognition</code>), choisit <code>fr-FR</code>, active les résultats continus et provisoires, puis appelle <code>start()</code>. Chrome gère le micro et le moteur vocal. La page ne force pas <code>processLocally</code> et ne peut donc pas déduire de ce réglage si la reconnaissance s’effectue sur ZI ou à distance.</p>
+<p><b>2. Résultats successifs.</b> Chrome envoie des événements <code>result</code>. Une hypothèse provisoire peut changer et s’affiche à part. Quand <code>isFinal</code> devient vrai, le segment rejoint le texte brut de la prise. Le compteur <code>confirmed</code> évite de traiter deux fois les segments déjà reçus.</p>
+<p><b>3. Fin asynchrone.</b> En mode Maintenir, relâcher Espace appelle <code>stop()</code>. En Bascule, c’est le second appui qui le fait. Dans les deux cas, Chrome peut encore livrer des mots. Le journal distingue donc « arrêt demandé », fin de capture audio et événement <code>end</code>, qui clôt la session.</p></details>
+<details><summary>Commandes vocales et compteurs</summary><p>Dicte un ordre seul dans sa prise : « Stop efface mot », « Stop efface ligne », « Stop efface phrase », « Stop annule » ou « Stop reprise ». L’ordre est évalué sur tous les segments confirmés à la fin de la prise. Reprise annule la précédente dictée et ouvre le micro pour la correction. Termine cette nouvelle prise par un appui. « Et face » est accepté dans un ordre complet. « Phrase » utilise la segmentation française du navigateur et cible la phrase au curseur (la précédente à la fin du texte). Le journal affiche les mots confirmés pour comparer les essais. Une ligne est délimitée par un retour à la ligne. Les compteurs suivent le texte édité et confirmé.</p></details><details><summary>Ponctuation, alias et insertion au curseur</summary>
+<p>En automatique, le script demande <code>unspokenPunctuation</code> si Chrome expose cette propriété. En ponctuation dictée, <code>formatCommands()</code> transforme par exemple « point d’interrogation » en « ? ».</p>
+<p><code>renderWords()</code> examine le texte confirmé de toute la prise. Un alias peut ainsi commencer dans un segment et finir dans le suivant. Les expressions les plus longues ont priorité, la casse est ignorée et le remplacement conserve l’écriture exacte enregistrée. « coucou mon compagnon » devient ainsi « Coucou mon GPTouille&lt;3 ». Les commandes de ponctuation s’appliquent aux portions hors alias.</p>
+<p>Au départ, le script mémorise le texte et les bornes <code>selectionStart</code> et <code>selectionEnd</code>. À chaque résultat confirmé, il réassemble le préfixe, la prise transformée et le suffixe. Une sélection vide donne une insertion au curseur. Une sélection étendue donne un remplacement.</p></details>
+<details><summary>Annuler, effacer, copier · quelle donnée est conservée ?</summary>
+<p><code>lastTake</code> contient un seul état de retour : texte avant l’opération, sélection et texte après l’opération. Annuler restaure le texte et la sélection. Effacer utilise le même emplacement pour permettre une restauration immédiate. Une saisie manuelle invalide cet état pour protéger les nouvelles corrections.</p>
+<p>Les alias sont sérialisés en JSON dans <code>localStorage</code>, sous la clé <code>dictee.alias.v1</code>. Ils sont partagés entre les versions de la page servies depuis la même origine dans le même profil. Changer de port ou passer de <code>127.0.0.1</code> à <code>localhost</code> change d’origine.</p>
+<p>La transcription et le journal restent en mémoire jusqu’au rechargement ou à la fermeture. Copier envoie la valeur complète du <code>textarea</code> au presse-papiers via <code>navigator.clipboard.writeText()</code>. Le script ne sauvegarde aucun fichier audio.</p></details>
+<details><summary>Lecture · du texte à la voix choisie</summary>
+<p><code>speechSynthesis.getVoices()</code> fournit la liste des voix, actualisée sur <code>voiceschanged</code>. La page garde les voix déclarées locales dont la langue commence par <code>fr</code> ou <code>en</code>. Choisir une voix anglaise change la prononciation du texte ; les mots restent ceux de la transcription.</p>
+<p>Au clic sur ▶, la page prend une copie du texte et le découpe en fragments d’environ 180 caractères. Chaque fragment devient un <code>SpeechSynthesisUtterance</code> avec la voix choisie. <code>speak()</code> lance sa lecture et son événement <code>end</code> déclenche le suivant. La progression utilise les positions de caractères fournies par <code>boundary</code> et avance aussi à chaque fin de fragment. La barre mesure donc du texte parcouru, en caractères.</p>
+<p>Pendant la lecture, une vue du texte remplace temporairement le champ de saisie. Le repère de mot fourni par la voix déplace le surlignage jaune. Si la voix ne fournit aucun repère de mot, le fragment en cours reste teinté. Le curseur de correction est conservé dans le champ de saisie.</p><p>Pause, reprise et arrêt appellent respectivement <code>pause()</code>, <code>resume()</code> et <code>cancel()</code>. Le démarrage du micro est bloqué pendant la lecture pour éviter que la page redicte sa propre voix.</p></details>
+<details><summary>Lire le journal comme une trace d’exécution</summary>
+<p><code>logEvent()</code> horodate les actions de l’interface et les notifications reçues du navigateur. Les 200 entrées les plus récentes sont affichées en premier. « Espace enfoncée » vient de la page ; « Capture audio commencée » vient de Chrome. Si la trace s’arrête sur « arrêt demandé », elle montre quelle confirmation manque, sans établir à elle seule pourquoi elle manque.</p></details>
+</dialog>
+<script>
+const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const toggle = document.querySelector('#toggle');
+const statusLine = document.querySelector('#status');
+const transcript = document.querySelector('#transcript');
+const pending = document.querySelector('#pending');
+let active = null;
+let held = null;
+let stopping = false;
+const get = id => document.getElementById(id);
+const helpBox = get('helpBox');
+get('helpOpen').onclick = () => {
+  if (active) release();
+  helpBox.showModal();
+};
+get('helpClose').onclick = () => helpBox.close();
+const micMode = get('micMode');
+const undo = get('undo');
+const dialog = get('aliasesDialog');
+let idleLabel = toggle.textContent;
+let lastTake = null;
+const aliasKey = 'dictee.alias.v1';
+let aliases = [['coucou mon compagnon','Coucou mon GPTouille<3']];
+try {
+  const saved = JSON.parse(localStorage.getItem(aliasKey));
+  if (Array.isArray(saved) && saved.every(pair => Array.isArray(pair) && pair.length === 2 && pair.every(v => typeof v === 'string' && v.trim()))) aliases = saved;
+} catch {}
+function addRow(pair) {
+  const row = document.createElement('div');
+  row.className = 'aliasRow';
+  for (const [i,value] of pair.entries()) {
+    const field = document.createElement('input');
+    field.required = true;
+    field.setAttribute('aria-label', i ? 'Ce que la page écrit' : 'Ce que je dis');
+    field.value = value;
+    row.append(field);
+  }
+  const remove = document.createElement('button');
+  remove.type = 'button';
+  remove.textContent = 'Retirer';
+  remove.onclick = () => row.remove();
+  row.append(remove);
+  get('aliasRows').append(row);
+}
+get('editAliases').onclick = () => {
+  get('aliasRows').replaceChildren();
+  aliases.forEach(addRow);
+  get('aliasMessage').textContent = '';
+  dialog.showModal();
+};
+get('addAlias').onclick = () => addRow(['','']);
+get('closeAliases').onclick = () => dialog.close();
+get('aliasForm').onsubmit = event => {
+  event.preventDefault();
+  const rows = Array.from(get('aliasRows').children, row =>
+    Array.from(row.querySelectorAll('input'), input => input.value));
+  const keys = rows.map(([key]) => key.trim().toLocaleLowerCase('fr').replace(/\s+/g,' '));
+  if (keys.includes('') || rows.some(pair => !pair[1].trim()) || new Set(keys).size !== keys.length) {
+    get('aliasMessage').textContent = 'Chaque alias doit avoir une expression unique et un texte.';
+    return;
+  }
+  try { localStorage.setItem(aliasKey, JSON.stringify(rows)); }
+  catch { get('aliasMessage').textContent = 'Enregistrement local indisponible.'; return; }
+  aliases = rows;
+  dialog.close();
+};
+function renderWords(raw, commands) {
+  const plain = text => commands ? formatCommands(text) : text;
+  const pairs = aliases.slice().sort((a,b) => b[0].length-a[0].length);
+  if (!pairs.length) return plain(raw);
+  const pattern = pairs.map(([key]) => key.trim().split(/\s+/).map(
+    word => word.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('\\s+'));
+  const matcher = new RegExp('(?<![\\p{L}\\p{N}_])(?:'+pattern.join('|')+')(?![\\p{L}\\p{N}_])','giu');
+  const norm = value => value.trim().toLocaleLowerCase('fr').replace(/\s+/g,' ');
+  let result = '', end = 0;
+  for (const match of raw.matchAll(matcher)) {
+    result += plain(raw.slice(end,match.index)) + pairs.find(([key]) => norm(key) === norm(match[0]))[1];
+    end = match.index + match[0].length;
+  }
+  return result + plain(raw.slice(end));
+}
+micMode.onchange = () => {
+  idleLabel = micMode.value === 'switch' ? 'Espace · démarrer / arrêter' : 'Maintenir Espace pour dicter';
+  toggle.textContent = idleLabel;
+  toggle.focus();
+};
+undo.onclick = () => {
+  if (!lastTake || active || transcript.value !== lastTake.after) return;
+  transcript.value = lastTake.before;
+  transcript.setSelectionRange(lastTake.start,lastTake.end);
+  lastTake = null;
+  syncPlayback();
+  logEvent('Texte restauré.');
+};
+transcript.addEventListener('input', () => {lastTake = null; undo.disabled = true;});
+
+const automatic = document.querySelector('#automatic');
+const spoken = document.querySelector('#spoken');
+const modes = document.querySelector('#modes');
+const hint = document.querySelector('#hint');
+const supportsAuto = Recognition && 'unspokenPunctuation' in new Recognition();
+if (!supportsAuto) {
+  automatic.disabled = true;
+  spoken.checked = true;
+}
+function updateHint() {
+  hint.textContent = automatic.checked
+    ? 'Le navigateur choisit les signes selon ta façon de parler.'
+    : (supportsAuto ? '' : 'Option automatique indisponible dans ce navigateur. ') +
+      'Dis « virgule », « point », « point d’interrogation », « point d’exclamation », « deux points », « point-virgule » ou « à la ligne ».';
+}
+updateHint();
+modes.addEventListener('change', updateHint);
+modes.addEventListener('click', event => {
+  if (event.detail && event.target.matches('input')) toggle.focus();
+});
+
+function formatCommands(text) {
+  return text.replace(/\bpoint\s+d['’ ]interrogation\b/gi, '?')
+    .replace(/\bpoint\s+d['’ ]exclamation\b/gi, '!')
+    .replace(/\bpoint[- ]virgule\b/gi, ';')
+    .replace(/\bdeux[- ]points\b/gi, ':')
+    .replace(/(?<!\p{L})à la ligne\b/giu, '\n')
+    .replace(/\bvirgule\b/gi, ',')
+    .replace(/\bpoint\b/gi, '.')
+    .replace(/[ \t]*\n[ \t]*/g, '\n')
+    .replace(/[ \t]+([.,])/g, '$1')
+    .replace(/([^\s])[ \t]*([;:!?])/g, '$1\u202f$2');
+}
+function appendText(base, words) {
+  if (!base || /\s$/u.test(base) || /^[.,\n]/u.test(words)) return base + words;
+  return base + (/^[;:!?]/u.test(words) ? '\u202f' : ' ') + words;
+}
+const copyButton = document.querySelector('#copy');
+const copyStatus = document.querySelector('#copyStatus');
+const events = document.querySelector('#events');
+function logEvent(message) {
+  const entry = document.createElement('li');
+  const time = document.createElement('time');
+  time.textContent = new Date().toLocaleTimeString('fr-FR');
+  entry.append(time, '  ' + message);
+  events.prepend(entry);
+  if (events.children.length > 200) events.lastElementChild.remove();
+}
+copyButton.onclick = async () => {
+  try {
+    await navigator.clipboard.writeText(transcript.value);
+    copyStatus.textContent = 'Texte copié.';
+    logEvent('Texte copié dans le presse-papiers.');
+  } catch (error) {
+    copyStatus.textContent = 'Copie refusée. Sélectionne le texte puis appuie sur Ctrl+C.';
+    logEvent('Échec de la copie (' + error.name + ').');
+  }
+};
+logEvent('Page ouverte.');
+function release() {
+  held = null;
+  if (active && !stopping) {
+    stopping = true;
+    statusLine.textContent = 'Fin de la dictée…';
+    logEvent('Appui relâché ou interrompu · arrêt demandé.');
+    active.stop();
+  }
+}
+function press(source) {
+  if (!Recognition || playing) return;
+  if ((micMode.value === 'switch' || held === 'reprise') && active) { release(); return; }
+  if (held !== null) return;
+  logEvent(source === 'keyboard' ? 'Espace enfoncée.' : 'Bouton de dictée enfoncé.');
+  held = source;
+  if (!active) startSession();
+}
+document.addEventListener('keydown', event => {
+  if (event.key === 'Escape' && (event.target === transcript || modes.contains(event.target))) {
+    toggle.focus();
+    return;
+  }
+  if (helpBox.open || dialog.open || (event.target !== toggle && event.target.closest('button,input,select')) || event.code !== 'Space' || event.target === copyButton || playback.contains(event.target) || playing || event.target === transcript || modes.contains(event.target) ||
+      event.altKey || event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  if (!event.repeat) press('keyboard');
+});
+document.addEventListener('keyup', event => {
+  if (event.code === 'Space' && micMode.value === 'hold' && held === 'keyboard') release();
+});
+toggle.addEventListener('pointerdown', event => {
+  if (event.button !== 0 || (held && held !== 'reprise' && micMode.value === 'hold')) return;
+  toggle.setPointerCapture(event.pointerId);
+  press(event.pointerId);
+});
+for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+  toggle.addEventListener(name, event => {
+    if (micMode.value === 'hold' && held === event.pointerId) release();
+  });
+}
+window.addEventListener('blur', release);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) release();
+});
+
+if (!Recognition) {
+  toggle.disabled = true;
+  statusLine.textContent = 'Reconnaissance vocale indisponible. Essaie cette page dans Chrome.';
+}
+
+const wordPattern = /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'-][\p{L}\p{N}][\p{L}\p{M}\p{N}]*)*/gu;
+function updateCounts() {
+  const text = transcript.value;
+  const words = (text.match(wordPattern) || []).length;
+  const letters = (text.match(/\p{L}/gu) || []).length;
+  get('counts').textContent = words+' mot'+(words>1?'s':'')+' · '+letters+' lettre'+(letters>1?'s':'');
+}
+get('clearLog').onclick = () => events.replaceChildren();
+function normalizeOrder(text) {
+  return text.toLocaleLowerCase('fr').replace(/[\p{P}\s]+/gu,' ').trim();
+}
+function canonicalOrder(raw) {
+  const words = normalizeOrder(raw);
+  const action = /^stop (?:efface|effaces|et face|et faces) (?:(?:le dernier|la dernière|le|la) )?(mot|ligne|phrase)$/.exec(words);
+  return action ? 'stop efface '+action[1] : words;
+}
+function deletionRange(text, caret, target) {
+  if (target === 'phrase') {
+    const sentences = Array.from(new Intl.Segmenter('fr',{granularity:'sentence'}).segment(text));
+    const sentence = sentences.find(s => caret < s.index+s.segment.length) || sentences.at(-1);
+    if (!sentence) return [caret,caret];
+    // Preserve paragraph breaks at the edge of the sentence.
+    const body = sentence.segment.replace(/\s+$/u,'');
+    const end = sentence.index + body.length;
+    const spaces = text.slice(end).match(/^[ \t]*/u)[0].length;
+    return [sentence.index,end+spaces];
+  }
+  if (target === 'ligne') {
+    const left = text.slice(0,caret).lastIndexOf('\n')+1;
+    const right = text.indexOf('\n',caret);
+    return right < 0 ? [Math.max(0,left-1),text.length] : [left,right+1];
+  }
+  const prefix = text.slice(0,caret);
+  const word = Array.from(prefix.matchAll(wordPattern)).pop();
+  if (!word || prefix.slice(word.index+word[0].length).includes('\n')) return [caret,caret];
+  return [word.index,caret];
+}
+function startSession() {
+  const session = new Recognition();
+  active = session;
+  syncPlayback();
+  session.lang = 'fr-FR';
+  session.continuous = true;
+  session.interimResults = true;
+  const useCommands = spoken.checked;
+  if (supportsAuto) session.unspokenPunctuation = !useCommands;
+  modes.disabled = true;
+  const before = transcript.value;
+  const start = transcript.selectionStart, end = transcript.selectionEnd;
+  const prefix = before.slice(0,start), suffix = before.slice(end);
+  micMode.disabled = get('editAliases').disabled = true;
+  let raw = '';
+  transcript.readOnly = true;
+  let failed = false;
+  let confirmed = 0;
+  statusLine.textContent = 'En attente du micro. Autorise son utilisation si Chrome le demande.';
+  logEvent('Démarrage demandé · ponctuation ' + (useCommands ? 'dictée.' : 'automatique.'));
+  session.onaudiostart = () => logEvent('Capture audio commencée.');
+  session.onaudioend = () => logEvent('Capture audio terminée.');
+  let partialReported = false;
+  session.onstart = () => {
+    logEvent('Démarrage confirmé par le navigateur.');
+    if (stopping || held === null) return;
+    toggle.textContent = micMode.value === 'switch' || held === 'reprise' ? 'Micro ouvert · appuyer pour arrêter' : 'Micro ouvert · relâcher pour arrêter';
+    statusLine.textContent = 'À ton écoute…';
+  };
+  function insertRaw() {
+          const wordsToInsert = renderWords(raw,useCommands);
+          const left = /['’(\-]$/u.test(prefix) ? prefix + wordsToInsert : appendText(prefix,wordsToInsert);
+          const space = /[\p{L}\p{N}]$/u.test(left) && /^[\p{L}\p{N}]/u.test(suffix) ? ' ' : '';
+          transcript.value = left + space + suffix;
+          transcript.setSelectionRange(left.length,left.length);
+    updateCounts();
+  }
+  session.onresult = ({results}) => {
+    let provisional = '';
+    for (let i = confirmed; i < results.length; i++) {
+      const words = results[i][0].transcript.trim();
+      if (results[i].isFinal) {
+        if (words) {
+          raw = appendText(raw, words);
+          if (!/^stop(?: |$)/.test(normalizeOrder(raw))) insertRaw();
+        }
+        logEvent('Segment confirmé.');
+        partialReported = false;
+        copyButton.disabled = !transcript.value.length;
+        confirmed = i + 1;
+      } else {
+        provisional += words + ' ';
+      }
+    }
+    if (provisional && !partialReported) { logEvent('Transcription provisoire reçue.'); partialReported = true; }
+    pending.textContent = (/^stop(?: |$)/.test(normalizeOrder(raw)) ? raw+' '+provisional : provisional).trim();
+  };
+  session.onerror = ({error}) => {
+    failed = true;
+    logEvent('Erreur de reconnaissance (' + error + ').');
+    const messages = {
+      'not-allowed':'Accès refusé. Vérifie l’autorisation du micro dans Chrome.',
+      'audio-capture':'Microphone indisponible. Vérifie le périphérique sélectionné.',
+      'network':'Service vocal inaccessible. Vérifie ta connexion Internet.',
+      'no-speech':'Aucune parole détectée. Tu peux relancer la dictée.'
+    };
+    statusLine.textContent = messages[error] || 'Reconnaissance interrompue (' + error + ').';
+  };
+  function finish() {
+    let restart = stopping && held !== null && !failed;
+    const order = canonicalOrder(raw);
+    if (raw) logEvent('Entendu (confirmé) · « '+raw+' »');
+    let restored = false;
+    if (/^stop(?: |$)/.test(order)) {
+      if (!failed && ['stop efface mot','stop efface ligne','stop efface phrase','stop annule','stop reprise'].includes(order)) {
+        logEvent('Ordre reconnu · '+order);
+        if (order.startsWith('stop efface')) {
+          const [a,b] = deletionRange(before,start,order.split(' ').at(-1));
+          transcript.value = before.slice(0,a)+before.slice(b);
+          transcript.setSelectionRange(a,a);
+        } else {
+          const reprise = order === 'stop reprise';
+          if (lastTake && lastTake.after === before && (!reprise || lastTake.dictated)) {
+            transcript.value = lastTake.before;
+            transcript.setSelectionRange(lastTake.start,lastTake.end);
+            lastTake = null;
+            restored = true;
+            if (reprise && !helpBox.open && !document.hidden && document.hasFocus()) {
+              held = 'reprise';
+              restart = true;
+            }
+          } else logEvent('Aucune prise applicable.');
+        }
+      } else { logEvent('Prise conservée comme texte.'); insertRaw(); }
+    }
+    if (!restored && transcript.value !== before) lastTake = {before,start,end,after:transcript.value,dictated: !order.startsWith('stop efface ')};
+    if (!restart) held = null;
+    micMode.disabled = get('editAliases').disabled = false;
+    modes.disabled = false;
+    transcript.readOnly = false;
+    active = null;
+    syncPlayback();
+    stopping = false;
+    pending.textContent = '';
+    toggle.textContent = idleLabel;
+    if (!failed) statusLine.textContent = 'Micro au repos.';
+    if (restart) startSession();
+  }
+  session.onend = () => { logEvent('Fin de session confirmée.'); finish(); };
+  try { session.start(); }
+  catch (error) {
+    failed = true;
+    logEvent('Échec du démarrage (' + error.name + ').');
+    statusLine.textContent = 'Démarrage impossible (' + error.name + ').';
+    finish();
+  }
+}
+const playback = document.querySelector('#playback');
+const voiceSelect = document.querySelector('#voice');
+const play = document.querySelector('#play');
+const silence = document.querySelector('#silence');
+const readStatus = document.querySelector('#readStatus');
+const synth = window.speechSynthesis;
+let voices = [];
+let playing = false;
+let utterance = null;
+
+const readingView = get('readingView');
+const beforeWord = document.createTextNode('');
+const currentWord = document.createElement('mark');
+const afterWord = document.createTextNode('');
+readingView.append(beforeWord,currentWord,afterWord);
+function highlight(text,start,end,passage) {
+  beforeWord.data = text.slice(0,start);
+  currentWord.textContent = text.slice(start,end);
+  currentWord.classList.toggle('passage',passage);
+  afterWord.data = text.slice(end);
+  const frame = readingView.getBoundingClientRect();
+  const word = currentWord.getBoundingClientRect();
+  if (word.bottom > frame.bottom || word.top < frame.top)
+    readingView.scrollTop += word.top-frame.top-readingView.clientHeight/3;
+}
+let paused = false;
+const progress = get('progress');
+get('clearText').onclick = () => {
+  if (active || !transcript.value) return;
+  if (playing) silence.onclick();
+  lastTake = {before:transcript.value, start:transcript.selectionStart, end:transcript.selectionEnd, after:'', cleared:true};
+  transcript.value = '';
+  pending.textContent = copyStatus.textContent = readStatus.textContent = '';
+  progress.value = 0;
+  logEvent('Transcription effacée.');
+  syncPlayback();
+};
+function syncPlayback() {
+  updateCounts();
+  get('clearText').disabled = !!active || !transcript.value;
+  undo.textContent = lastTake?.cleared ? 'Restaurer le texte' : 'Annuler la dernière prise';
+  play.textContent = playing && !paused ? '⏸' : '▶';
+  play.title = !playing ? 'Lire' : paused ? 'Reprendre' : 'Pause';
+  play.setAttribute('aria-label',play.title);
+  undo.disabled = !lastTake || !!active || playing;
+  copyButton.disabled = !transcript.value.length;
+  play.disabled = !!active || (!playing && (!voices.length || !transcript.value.trim()));
+  voiceSelect.disabled = playing || !voices.length;
+  silence.disabled = !playing;
+}
+function refreshVoices() {
+  const previous = voiceSelect.value;
+  voices = (synth?.getVoices() || [])
+    .filter(v => v.localService && /^(fr|en)(?:[-_]|$)/i.test(v.lang))
+    .sort((a,b) => Number(/^fr/i.test(b.lang)) - Number(/^fr/i.test(a.lang)) ||
+      a.name.localeCompare(b.name,'fr'));
+  voiceSelect.replaceChildren(...voices.map(v => new Option(v.name + ' (' + v.lang + ')', v.voiceURI)));
+  if (voices.some(v => v.voiceURI === previous)) voiceSelect.value = previous;
+  if (!playing) readStatus.textContent = voices.length ? '' :
+    'Aucune voix locale française ou anglaise disponible dans ce navigateur.';
+  syncPlayback();
+}
+function finishReading(message) {
+  readingView.hidden = true;
+  transcript.hidden = false;
+  utterance = null;
+  playing = false;
+  paused = false;
+  toggle.disabled = !Recognition;
+  logEvent(message);
+  readStatus.textContent = message;
+  syncPlayback();
+}
+play.onclick = () => {
+  if (playing) {
+    paused = !paused;
+    if (paused) synth.pause(); else synth.resume();
+    readStatus.textContent = paused ? 'En pause.' : 'Lecture en cours…';
+    logEvent(readStatus.textContent);
+    syncPlayback();
+    return;
+  }
+  const voice = voices.find(v => v.voiceURI === voiceSelect.value);
+  if (!voice || active || playing) return;
+  const text = transcript.value;
+  const leading = text.length - text.trimStart().length;
+  const chunks = text.trim().match(/.{1,180}(?:\s+|$)|.{1,180}/gs) || [];
+  if (!chunks.length) return;
+  logEvent('Lecture demandée · ' + voice.name + ' (' + voice.lang + ').');
+  playing = true;
+  readingView.hidden = false;
+  transcript.hidden = true;
+  beforeWord.data = text;
+  currentWord.textContent = afterWord.data = '';
+  readingView.scrollTop = 0;
+  toggle.disabled = true;
+  syncPlayback();
+  readStatus.textContent = 'Lecture en cours…';
+  let index = 0;
+  let offset = 0;
+  progress.value = 0;
+  progress.max = chunks.join('').length;
+  function next() {
+    const item = new SpeechSynthesisUtterance(chunks[index++]);
+    utterance = item;
+    item.voice = voice;
+    item.lang = voice.lang;
+    const chunk = chunks[index-1];
+    const start = leading + offset;
+    item.onstart = () => {
+      if (utterance === item) highlight(text,start,start+chunk.trimEnd().length,true);
+    };
+    item.onboundary = event => {
+      if (utterance !== item || paused) return;
+      progress.value = offset + event.charIndex;
+      if (event.name !== 'word') return;
+      const tail = chunk.slice(event.charIndex);
+      const match = /^[^\p{L}\p{N}]*([\p{L}\p{N}][\p{L}\p{N}\p{M}]*(?:[’'‐-][\p{L}\p{N}\p{M}]+)*)/u.exec(tail);
+      if (!match) return;
+      const pos = start + event.charIndex + match[0].length-match[1].length;
+      const length = event.charLength > 0 && pos === start + event.charIndex
+        ? Math.min(event.charLength, match[1].length) : match[1].length;
+      highlight(text,pos,pos+length,false);
+    };
+    item.onend = () => {
+      if (utterance !== item) return;
+      offset += chunks[index-1].length;
+      progress.value = offset;
+      if (index < chunks.length) next();
+      else finishReading('Lecture terminée.');
+    };
+    item.onerror = event => {
+      if (utterance === item) finishReading('Lecture interrompue (' + event.error + ').');
+    };
+    synth.speak(item);
+  }
+  next();
+};
+silence.onclick = () => {
+  finishReading('Lecture arrêtée.');
+  synth.cancel();
+  if (synth.paused) synth.resume();
+  progress.value = 0;
+};
+transcript.addEventListener('input', syncPlayback);
+synth?.addEventListener('voiceschanged', refreshVoices);
+refreshVoices();
+</script>
+</html>
