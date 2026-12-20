@@ -13,11 +13,16 @@ internal static partial class Program
     {
         string[] original = ["interrupt", "resume"];
         string[] patch = ["settings", "studio", "mini", "floating", "reopen", "early", "normal"];
+        if (args is ["--recepteur"]) return Receiver.Listen();
+        if (args is ["--manual"]) return TestDesktop.Run("manual",Guid.NewGuid().ToString(),Output);
+        if (args is ["--checks"]) return Checks().GetAwaiter().GetResult();
+        string[] diagnostic = ["studio-restart","reopen","mini-restart","reopen","floating","reopen",
+            "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
-        if (args.Length == 0 || args is ["--md001a"])
+        if (args.Length == 0 || args is ["--md001a"] or ["--md001b"])
         {
             string name = "";
-            string[] phases = args.Length == 0 ? original : patch;
+            string[] phases = args.Length == 0 ? original : args[0]=="--md001a"?patch:diagnostic;
             int failed = 0;
             foreach (string phase in phases)
             {
@@ -25,18 +30,25 @@ internal static partial class Program
                 int code = TestDesktop.Run(phase, name, Output);
                 if (phase == "interrupt" && !File.Exists(Path.Combine(Output, name, "ready"))) return 1;
                 if (phase != "interrupt" && code != 0) failed++;
-                if (phase is "interrupt" or "floating") Thread.Sleep(1000);
+                if (phase is "interrupt" or "floating" or "studio-restart" or "mini-restart") Thread.Sleep(1000);
             }
             return failed == 0 ? 0 : 1;
         }
         if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
-            !(original.Contains(args[0]) || patch.Contains(args[0]))) return 2;
+            !(original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]))) return 2;
         using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
         Console.SetOut(log);
         Console.SetError(log);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
-        main = new Studio(Path.Combine(Output, profileId.ToString()));
+        string profile=Path.Combine(Output, profileId.ToString());
+        if (args[0]=="degraded")
+        {
+            Directory.CreateDirectory(profile);
+            File.WriteAllText(Path.Join(profile,"Logs"),"");
+        }
+        using var receiver=args[0]=="manual"?new Receiver(Path.Join(profile,"receipts")):null;
+        main = new Studio(profile,port:receiver?.Port??0);
         if (args[0] != "resume") main.ClientSize = new Size(929, 973);
         main.Shown += async (_, _) =>
         {
@@ -54,6 +66,10 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if (args[0]=="burst") await Burst();
+                else if (receiver!=null) await Manual(receiver,profile);
+                else if (args[0]=="fault") await Faults();
+                else if (args[0] is "access" or "degraded") await DiagnosticUI(args[0]);
                 else await VerifyPatch(args[0]);
                 result = 0;
             }
@@ -132,6 +148,7 @@ internal static partial class Program
 
     static async Task Verify()
     {
+        await Until(()=>main.Trace.Journal.Interrupted);
         await Photo("reprise");
         await Check("Après interruption, thème, alias, session et brouillon distincts", """
             if(!byId('resumeBox').open)return false;byId('resumeLast').click();
@@ -228,6 +245,10 @@ internal static partial class Program
             """);
         main.ClientSize = new Size(640, 660);
         await Task.Delay(3200);
+        await Check("Le bandeau laisse le lecteur accessible","""
+            const notice=byId('dxStudioBadge').getBoundingClientRect();
+            return notice.height>0 && notice.bottom<=byId('play').getBoundingClientRect().top
+            """);
         await Photo("compact");
         main.ClientSize = new Size(1200, 850);
         main.View.ZoomFactor = 1.25;

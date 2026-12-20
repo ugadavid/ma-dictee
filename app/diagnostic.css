@@ -1,0 +1,31 @@
+#diagnostic { width:min(660px,94vw); font-size:15px; line-height:1.45; overflow-wrap:anywhere }
+#diagnostic :is(small,summary,#dxInterval) { color:var(--muted); font-size:14px }
+#diagnostic summary { cursor:pointer; padding-block:6px; font-weight:600 }
+#diagnostic :is(header,footer,.dxActions) { gap:8px; flex-wrap:wrap }
+#diagnostic button { white-space:normal; height:auto; min-height:38px; padding:8px 12px; font-size:14px }
+#diagnostic #dxReport { width:100%; padding:14px; font-size:17px; margin-bottom:12px }
+#diagnostic .dxActions { display:flex; align-items:center; margin:10px 0 }
+#diagnostic .dxActions button { flex:auto }
+#diagnostic .dxBox { background:var(--soft); border-radius:14px; padding:16px; margin:12px 0 }
+#diagnostic p { margin:5px 0 12px }
+#diagnostic .dxBox p { font-size:14px; margin-bottom:4px }
+#diagnostic label { display:block; font-weight:600; margin-bottom:12px }
+#diagnostic textarea { display:block; width:100%; margin-top:5px; background:var(--surface); color:var(--ink);
+  font:inherit; font-weight:400; border-radius:10px; padding:8px 12px; border:1px solid var(--line); resize:vertical }
+#diagnostic :is(pre,code) { display:block; white-space:pre-wrap; overflow-wrap:anywhere; font:13px/1.5 Consolas,monospace }
+#diagnostic pre { max-height:24vh; overflow:auto; background:var(--paper); padding:12px; border-radius:8px; margin:4px 0 }
+#diagnostic :is(.dxWarn,#dxPrevious) { color:var(--alert); font-weight:600 }
+#diagnostic #dxStatus { color:var(--tone); margin:0 }
+#diagnostic :is(#dxList,#dxEvents)>div { padding-block:9px; border-top:1px solid var(--line) }
+#diagnostic #dxList button { margin:6px 6px 0 0 }
+#diagnostic :focus-visible,.handle .dots:focus-visible { outline:3px solid var(--focus); outline-offset:2px }
+#dxBadge,#dxStudioBadge { flex:none; align-self:center; margin:4px 0; min-height:30px; padding:4px 12px;
+  background:var(--action); color:var(--onAction); font-size:14px; white-space:normal }
+.handle .dots[data-alert] { color:var(--coral) }
+.dxEntry { font-size:14px; margin-bottom:12px }
+#journal .dxEntry { margin:0; padding:6px; flex-shrink:1 }
+#journal header { flex-wrap:wrap }
+@media(max-width:550px),(max-height:580px) {
+  #diagnostic :is(.scroll,header,footer) { padding:10px 14px }
+  #diagnostic button { padding:6px 8px; min-height:32px }
+}

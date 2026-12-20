@@ -2,6 +2,43 @@
 
 [Mission](../missions/MD-001.md) · [Rapport et captures](../reports/MD-001.md) · [Correctif MD-001a](../reports/MD-001a.md)
 
+## Diagnostic MD-001b
+
+[Convention et exemples](../docs/diagnostic.md) · [Rapport illustré](../reports/MD-001b.md)
+
+Le journal ordinaire se trouve dans `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee\`, même si Studio ne démarre plus. Pour le profil de banc, chercher dans `%LOCALAPPDATA%\MaDictee\MD-001b\Logs\`. Dans toutes les vues, **Ctrl+D** ouvre Diagnostic. Utiliser aussi le Journal ou l’aide, ou cliquer sur les points de la poignée du Mini ou de la Capsule.
+
+### Banc local uniquement
+
+Utiliser des données fictives. Depuis la racine du dépôt, construire sans toucher aux versions antérieures. Lancer le récepteur dans un premier terminal PowerShell.
+
+```powershell
+dotnet build .\tests\Recette.csproj -c Release --artifacts-path .\obj\banc
+.\obj\banc\bin\Recette\release\Recette.exe --recepteur
+```
+
+Le récepteur écoute uniquement sur `127.0.0.1:48731`. Appuyer sur Entrée dans sa console pour l’arrêter. Les reçus locaux restent dans `%LOCALAPPDATA%\MaDictee\MD-001b\Receipts`. Dans un deuxième terminal à la racine du dépôt, lancer la version de recette.
+
+```powershell
+.\obj\banc\bin\MaDictee\release\MaDictee.exe --banc
+```
+
+Le profil réutilisable de banc vit dans `%LOCALAPPDATA%\MaDictee\MD-001b`. Il conserve sa file lors d’une relance. Le lancement ordinaire et `--essai` ne contactent aucun récepteur. Rien n’est envoyé à My Tickets.
+
+### Tests reproductibles
+
+Après la construction ci-dessus, depuis la même racine, lancer séparément les quatre commandes. Code attendu pour chacune, 0.
+
+```powershell
+.\obj\banc\bin\Recette\release\Recette.exe --checks
+.\obj\banc\bin\Recette\release\Recette.exe --md001b
+.\obj\banc\bin\Recette\release\Recette.exe --md001a
+.\obj\banc\bin\Recette\release\Recette.exe
+Get-ChildItem docs/examples/*.json | ForEach-Object { Test-Json -LiteralPath $_ -SchemaFile docs/diagnostic.schema.json }
+```
+
+Les contrôles sans interface utilisent des horloges injectées et un véritable serveur de boucle locale. Les autres créent leurs propres bureaux invisibles et profils. Ils écrivent sous `obj\recette`, y compris les captures et mesures de rafale. Les tests choisissent leurs ports sans utiliser la file du banc manuel. Les raccourcis clavier et les clics de recette sont injectés dans les vues de test.
+
 Le micro et le lecteur simulent une prise et une lecture. Une prise d’au moins une seconde ajoute une phrase d’exemple. Le carnet de Grenoble est temporaire. Pour transférer le texte dans un autre logiciel, cliquer sur **Copier**, puis coller dans le logiciel de destination.
 
 ## Construire

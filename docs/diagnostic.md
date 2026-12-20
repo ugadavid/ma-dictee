@@ -1,0 +1,97 @@
+# Diagnostic commun v1 · pilote Ma Dictée
+
+[Schéma JSON](diagnostic.schema.json) · [Événement](examples/event.json) · [Signalement humain](examples/report.json) · [Automatique](examples/automatic.json) · [Reçu local](examples/receipt.json)
+
+## Convention indépendante du langage
+
+Le journal local est une suite de documents JSON UTF-8 séparés par LF, un événement par ligne. `schema: 1` identifie le contrat. Un consommateur qui ne connaît pas la version écarte le document. Les codes sont stables et indépendants de la langue de l’interface. Les exemples sont synthétiques.
+
+| Champ | Sens |
+|---|---|
+| utc, product | Instant UTC RFC 3339 à fractions de seconde. Produit, plateforme, version exacte, UUID de build et environnement. |
+| session, operation | UUID aléatoires renouvelés par lancement et par demande. Garder la même opération lors d’un passage entre composants. |
+| component, view | Émetteur et vue de départ. |
+| action, step, lastStep | Intention, étape attestée et étape précédente. Commencer par request et terminer par finish. L’absence de fin exige un examen. |
+| expected, observed | Comparer au résultat métier prévu. Un appel sans exception peut aboutir à mismatch. Une étape pending ne prouve aucun succès. |
+| durationMs | Temps écoulé depuis réception de la demande, mesuré sur horloge monotone. |
+| level, cause | info, slow, error ou critical. none sans anomalie, unknown faute d’explication, see_previous_step pour une erreur déjà décrite. |
+| error | Type, code et jusqu’à cinq noms de fonctions autorisés. Aucune chaîne de message ou pile brute. |
+| group | Compteur cumulé, premier et dernier instants. Une panne compte une fois, même si plusieurs protections interviennent. |
+
+Une annulation volontaire (cancelled), une prise courte (short), un conflit de révision (conflict), un refus (refused) ou une protection (kept_copy_available) ne sont pas des pannes supplémentaires. Distinguer une erreur (failed), un résultat incohérent (mismatch), une réponse lente (slow), une échéance sans réponse (timeout) et une opération interrompue (interrupted). Ne jamais déduire une exception d’un silence.
+
+### Partage
+
+Un signalement rassemble un identifiant stable `reportId`, un produit, une origine human ou automatic, un motif, la vue, l’instant figé, le compteur et son intervalle, des faits filtrés et un indicateur de lacune. Seul l’humain peut ajouter expected et actual en texte libre. Les deux champs sont modifiables avant validation. Retirer les traces donne `facts: []`. Les fichiers bruts restent locaux. L’aperçu manuel est la chaîne UTF-8 transmise après validation du contenu contre l’instantané conservé par l’hôte.
+
+Un reçu confirme la prise en charge d’un identifiant par la destination. Le récepteur de test répond HTTP 200 avec reportId et receiptId déterministe, préfixé LOCAL-. Il conserve le reçu, sans le commentaire, dans un fichier par UUID. Un rejeu renvoie ce même reçu. Un **ticket** est un objet du service distant dont seule sa réponse pourrait confirmer la création. Un **incident** peut regrouper plusieurs signalements ou tickets après qualification. Le banc ne crée ni ticket ni incident.
+
+### Avant un deuxième client et My Tickets
+
+Valider avec le service l’identité par application et par environnement, les autorisations minimales, l’enrôlement, la révocation et la rotation des moyens d’authentification. Convenir ensemble du schéma accepté et de ses migrations, des limites de taille et de débit, du consentement, de la conservation et de la suppression. Spécifier la portée et la durée de la déduplication, les codes transitoires et permanents, les délais de rejeu, la preuve de réception, le lien éventuel au ticket et les règles de regroupement en incidents. Éprouver le tout dans un environnement qualifié. Aucun chemin de migration de la file de test n’est prévu.
+
+## Adaptation Windows de Ma Dictée
+
+[Construction et lancement](../app/README.md) · [Recette illustrée](../reports/MD-001b.md)
+
+| Lancement | Profil et journal | Transport |
+|---|---|---|
+| Normal, development | Profil historique Alpes-Dev. Logs dans `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee\` | My Tickets non connecté |
+| `--essai`, trial | Nouveau `%TEMP%\MaDictee-<UUID>\Logs\` par lancement | My Tickets non connecté |
+| `--banc`, bench | Profil réutilisé `%LOCALAPPDATA%\MaDictee\MD-001b\`, sous-dossier Logs | Uniquement POST HTTP vers `127.0.0.1:48731/reports` |
+| Tests, test | Dossiers UUID sous `obj/recette`, chacun avec Logs | Désactivé ou port éphémère sur 127.0.0.1 |
+
+Même sans interface, les chemins ci-dessus permettent de retrouver les fichiers `md-AAAAMMJJ-NNNNNN.jsonl`. Le chemin réel est dépliable dans Diagnostic. En cas d’échec de démarrage de WebView2, l’alerte indique aussi le dossier prévu. Le build correspond au ModuleVersionId de l’assemblage MaDictee. Conserver la page issue de la même compilation avec l’exécutable.
+
+### Lecture d’une panne
+
+Ouvrir **Diagnostic** par Ctrl+D, par le Journal ou l’aide, ou d’un clic sur les points de la poignée. Le journal technique affiche les événements récents de la session en ordre inverse. Déplier un événement pour lire les codes, copier le diagnostic ou ouvrir le dossier pour remonter plus loin. Le Journal d’activité garde son usage propre.
+
+Exemple PowerShell pour le profil de banc, après fermeture de Ma Dictée.
+
+```powershell
+$logs = Join-Path $env:LOCALAPPDATA 'MaDictee\MD-001b\Logs'
+$events = Get-ChildItem $logs -Filter 'md-*.jsonl' | Sort-Object Name | Get-Content | ConvertFrom-Json
+$failure = $events | Where-Object { $_.action -eq 'erase' -and $_.error } | Select-Object -Last 1
+if ($failure) {
+  $events | Where-Object operation -eq $failure.operation |
+    Select-Object utc,view,step,observed,cause,error,group
+  $events | Where-Object { $_.session -eq $failure.session -and $_.action -eq 'close' } |
+    Select-Object utc,step,observed,cause
+}
+```
+
+La chronologie attendue est request, write/pending, write/failed (par exemple QuotaExceededError, 22), puis finish/kept_copy_available. La fermeture a son propre UUID. Son avertissement est suivi de cancelled si la personne reste ou de user_discard si elle accepte la perte. Un nouveau clic est une nouvelle tentative.
+
+### Points de contrôle et limites
+
+| Action | Délai | Contrôle |
+|---|---:|---|
+| startup | 20 s | WebView2, navigation et disponibilité de l’éditeur et des commandes |
+| draft | 3 s | Relecture exacte de l’enregistrement sérialisé avant de déclarer le secours disponible |
+| erase | 4 s | Écriture si requise puis deux éditeurs vides, ou valeur conservée et copie accessible |
+| close | 5 s | Réponse du script puis décision Windows. Pas de délai sur la décision humaine |
+| save, open | 4 s | Relecture de l’enregistrement, puis valeur restaurée à l’ouverture |
+| copy | 5 s | Promesse acceptée, jamais de lecture du presse-papiers |
+| detach, dock, format | 4 s | État du DOM et, pour le flottant, visibilité WinForms, premier plan permanent et dimensions |
+| take | 600 s | État de simulation, insertion ou prise courte et cohérence des éditeurs |
+| runtime, lifecycle | 5 s | Erreurs JS et promesses, processus WebView2, exception native et fin du lancement |
+
+Le contrôle tourne toutes les 500 ms sur le fil Windows, sauf la fermeture qui limite directement l’attente du script. Une réussite après la moitié du délai est lente. Une interface entièrement gelée peut aussi retarder le contrôle. Le temps est mesuré depuis l’arrivée de la demande chez l’hôte, pas depuis le contact physique. Le système ne confirme ni la lecture d’un pixel par l’utilisateur, ni le collage dans un logiciel tiers, ni la persistance physique après coupure de courant. Les événements natifs fatals restent fatals. Une perte avant démarrage du runtime échappe au journal.
+
+Le pont n’accepte que la page locale de Studio, des commandes de forme et taille bornées, des UUID et des codes autorisés. Le flottant garde les gestionnaires du document principal. Les cadres JS sont choisis parmi des noms connus. Aucun contenu audio, texte saisi, alias, nom de session, titre de fenêtre, chemin, frappe, presse-papiers, message d’erreur brut ou copie du Journal d’activité dans les événements. Seul le formulaire confirmé peut contenir du texte volontaire. Utiliser des données fictives, y compris dans les commentaires.
+
+### Conservation et lacunes
+
+- Un consommateur en arrière-plan et un verrou par dossier sérialisent les écritures. Rotation UTC par jour et au-delà de 512 Kio par fichier, purge à l’écriture après 7 jours ou pour rester sous 8 Mio de JSONL. Les variables de processus `MD_LOG_KB` (1 à 4096), `MD_LOG_DAYS` (1 à 90), `MD_LOG_MB` (1 à 128) règlent ces limites. Le plafond de fichier reste inférieur ou égal au total.
+- Le tampon mémoire circulaire garde 256 événements. Le bouton de signalement fige à réception les 120 dernières secondes incluses de la session, y compris les succès. L’instant reste fixe pendant la rédaction. En cas de rafale ou de trou de journalisation, l’aperçu signale la lacune. Fermer sans confirmer ne laisse aucun commentaire dans la file.
+- La file d’écriture du journal est limitée à 512 événements et 128 opérations peuvent être suivies simultanément. En panne ou débordement, des lignes peuvent manquer. Le mode dégradé permet de copier les faits en mémoire. L’écriture est retentée aux événements suivants sans générer d’erreur récursive. Les lignes manquées ne sont pas réinjectées. À la sortie, l’attente du journal est bornée à 1,5 s.
+- Au lancement, sous verrou, la fin sans LF est retirée et les lignes JSON invalides sont ignorées avec indication de lacune. Les sessions encore vivantes ont un témoin Windows supprimé à la fermeture du handle. Pour la dernière session terminée, une fin sans shutdown propose le dernier contexte disponible, le nombre d’opérations ouvertes et l’UUID pour les retrouver. Cause inconnue. Une fermeture propre termine les opérations restantes par interrupted avant shutdown. Rotation, arrêt brutal ou disque inaccessible peuvent limiter cette reconstitution.
+
+### Décision, file et reçu du banc
+
+Hors banc, pas d’adaptateur actif et aucune file distante. Sur le banc, les informations restent locales. Les anomalies de même action, cause et observation sont cumulées par lancement (les échecs write du secours partagent une famille). Au troisième événement, un signalement automatique unique contient les faits de l’opération et le compteur. Les compteurs restent dans le journal au-delà du seuil. Maximum 256 familles avant réinitialisation. Une panne critique de démarrage, de processus WebView2 ou une exception fatale est éligible immédiatement, au mieux des possibilités avant arrêt. Aucune panne du transport n’alimente cette décision.
+
+La file est distincte du journal, sous `Queue\<environnement>\loopback-<port>\queue.json` dans le profil. Remplacement atomique sous verrou. Au plus 16 dossiers non reçus et 8 reçus récents, 4 Mio pour l’état sérialisé. Le commentaire confirmé peut rester en clair dans la file jusqu’au reçu, à la suppression ou à l’expiration. Le corps est retiré après reçu. La limite d’âge est de 48 h à partir de la mise en file, contrôlée uniquement pendant le fonctionnement. Saturation ou échec de mise en file peuvent perdre un automatique. Le formulaire humain reste copiable si l’écriture échoue. La suppression ne rappelle pas une requête déjà partie.
+
+Délai HTTP de 2 s, quatre tentatives automatiques au maximum, intervalles de 3, 9 et 27 s à partir du début de chaque essai. Les 4xx sauf 408 et 429 arrêtent les essais. Les autres échecs, les délais et les reçus incohérents sont réessayés. Réessayer réarme explicitement le cycle avec le même UUID. La relance reprend le même échéancier. Le banc local sans authentification est réservé au poste de test isolé. Pas de proxy, de redirection, d’appel My Tickets ni de reprise de cette file par un autre canal.

@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace MaDictee;
 
-internal sealed class Studio : Form
+internal sealed partial class Studio : Form
 {
     private const string Host = "alpes.example";
     private const string Page = "https://" + Host + "/index.html";
@@ -13,9 +13,20 @@ internal sealed class Studio : Form
     private readonly string profile;
     private bool ready, closing, approved, attached;
 
-    internal Studio(string profile)
+    internal readonly Diagnostics Trace;
+    private readonly System.Windows.Forms.Timer pulse = new() { Interval = 500 };
+    private string currentView = "mini";
+    internal Studio(string profile, string environment = "test", string? logs = null, int port = 0)
     {
         this.profile = profile;
+        Trace = new(logs ?? Path.Join(profile, "Logs"), environment);
+        if (environment=="bench" || (environment=="test" && port!=0))
+        {
+            transport=new(profile,environment,port==0?BenchAdapter.Port:port);
+            Trace.Signal=report=>_ = transport.Enqueue(report);
+        }
+        pulse.Tick += (_,_) => { Trace.Sweep(); RefreshDiagnostic(); };
+        pulse.Start();
         Text = "Ma Dictée · Alpes · Audio simulé";
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(540, 630);
@@ -37,8 +48,10 @@ internal sealed class Studio : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+        var start = Trace.Start("startup");
         try
         {
+            Trace.Record(start,"webview","pending");
             var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             if (IsDisposed) return;
             // Une cible déjà initialisée permet à window.open de rester synchrone.
@@ -60,21 +73,56 @@ internal sealed class Studio : Form
                 attached = true;
             };
             var child = Panel.View.CoreWebView2;
+            core.ProcessFailed += (_,a) => ProcessFault(a,"host");
+            child.ProcessFailed += (_,a) => ProcessFault(a,"floating");
             child.NewWindowRequested += (_, a) => a.Handled = true;
             child.NavigationStarting += (_, a) => a.Cancel = a.Uri != "about:blank";
             core.WebMessageReceived += Receive;
-            core.NavigationCompleted += (_, a) =>
+            core.NavigationCompleted += async (_, a) =>
             {
-                if (a.IsSuccess) ready = true;
-                else if (!ready) MessageBox.Show(this, a.WebErrorStatus.ToString(), "Chargement impossible");
+                if (ready || IsDisposed) return;
+                if (!a.IsSuccess)
+                {
+                    Trace.Record(start,"finish","failed",cause:a.WebErrorStatus.ToString(),critical:true);
+                    CannotStart();
+                    return;
+                }
+                try
+                {
+                    ready = await View.ExecuteScriptAsync("typeof prepareClose==='function' && miniReady && !!editor && !!mMic")=="true";
+                    Trace.Record(start,"finish",ready?"interactive":"mismatch",critical:!ready);
+                }
+                catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
+                { Trace.Native(start,ex,true); }
+                if (!ready && !IsDisposed) CannotStart();
             };
+            Trace.Record(start,"page","pending");
             core.Navigate(Page);
         }
-        catch (Exception ex) when (!IsDisposed)
+        catch (Exception ex) when (!IsDisposed && ex is not OutOfMemoryException)
         {
-            MessageBox.Show(this, ex.Message, "Impossible de démarrer WebView2");
-            Close();
+            Trace.Native(start,ex,true);
+            CannotStart();
         }
+    }
+
+    private void CannotStart()
+    {
+        MessageBox.Show(this,"Démarrage impossible. Dossier de diagnostic prévu\n"+Trace.Journal.Folder,
+            "Ma Dictée · WebView2");
+        Close();
+    }
+
+    private void ProcessFault(CoreWebView2ProcessFailedEventArgs a,string source)
+    {
+        Trace.Record(Trace.Start("runtime",currentView),"finish","failed",source,
+            new(a.ProcessFailedKind.ToString(),a.ExitCode.ToString(),[]),a.Reason.ToString(),true);
+    }
+
+    internal void Fatal(Exception error)
+    {
+        Trace.Native(Trace.Start("runtime",currentView),error,true);
+        Trace.Dispose();
     }
 
     private static void Configure(CoreWebView2 core)
@@ -93,28 +141,48 @@ internal sealed class Studio : Form
 
     private void Receive(object? sender, CoreWebView2WebMessageReceivedEventArgs e)
     {
-        if (e.Source != Page || !attached || closing) return;
-        switch (e.WebMessageAsJson)
+        if (e.Source != Page || approved) return;
+        string message = e.WebMessageAsJson;
+        if (message.Length>1600000 || !message.StartsWith('[')) return;
+        try
         {
-            case "\"slim\"": Panel.Present(true, Bounds); break;
-            case "\"mini\"": Panel.Present(false, Bounds); break;
-            case var message when Panel.Visible && message.StartsWith('['):
-                using (var json = JsonDocument.Parse(message))
+            using var json = JsonDocument.Parse(message,new(){MaxDepth=2});
+            var array = json.RootElement;
+            if (array.GetArrayLength() is <1 or >9) return;
+            if (array[0].ValueKind==JsonValueKind.Number)
+            {
+                if (Panel.Visible && !closing && array.GetArrayLength()==2 &&
+                    array[1].ValueKind==JsonValueKind.Number && array[0].TryGetInt32(out int x) &&
+                    array[1].TryGetInt32(out int y) && x is >=0 and <=408 && y is >=0 and <=76)
+                    Panel.MoveWithPointer(x,y);
+                return;
+            }
+            if (array.EnumerateArray().Any(v=>v.ValueKind!=JsonValueKind.String)) return;
+            string[] fields = array.EnumerateArray().Select(v=>v.GetString()!).ToArray();
+            if (fields[0]!="confirm" && fields.Any(v=>v.Length>128)) return;
+            if (fields[0]=="trace") { Trace.Accept(fields); return; }
+            if (closing) return;
+            if (fields is ["scene",var scene] && Diagnostics.Views.Contains(scene)) currentView=scene;
+            else if (fields is ["window",var key,var mode] && attached && mode is "dock" or "mini" or "slim" &&
+                (key=="" || Guid.TryParseExact(key,"D",out _)))
+            {
+                Guid id=key==""?Guid.Empty:Guid.Parse(key);
+                bool dock = mode=="dock";
+                if (dock)
                 {
-                    var point = json.RootElement;
-                    if (point.GetArrayLength() == 2 && point[0].ValueKind == JsonValueKind.Number &&
-                        point[1].ValueKind == JsonValueKind.Number && point[0].TryGetInt32(out int x) &&
-                        point[1].TryGetInt32(out int y) && x is >= 0 and <= 408 && y is >= 0 and <= 76)
-                        Panel.MoveWithPointer(x, y);
+                    Panel.Hide();
+                    if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+                    Activate();
+                    View.Focus();
                 }
-                break;
-            case "\"dock\"":
-                Panel.Hide();
-                if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
-                Activate();
-                View.Focus();
-                break;
+                else Panel.Present(mode=="slim",Bounds);
+                Trace.WindowResult(id,dock,Panel.Visible!=dock && (dock ||
+                    Panel.TopMost && Panel.Width==Panel.LogicalToDeviceUnits(mode=="slim"?375:408) &&
+                    Panel.Height==Panel.LogicalToDeviceUnits(mode=="slim"?76:352)));
+            }
+            else DiagnosticMessage(fields);
         }
+        catch (JsonException) { /* Message hors contrat. */ }
     }
 
     protected override async void OnFormClosing(FormClosingEventArgs e)
@@ -124,22 +192,51 @@ internal sealed class Studio : Form
         e.Cancel = true;
         if (closing) return;
         closing = true;
+        var op=Trace.Start("close",currentView);
+        Trace.Record(op,"dispatch","pending");
         bool saved;
-        try { saved = await View.ExecuteScriptAsync("prepareClose()") == "true"; }
-        catch (Exception) { saved = false; }
+        try
+        {
+            // Le retour de ExecuteScript peut précéder les messages postés par le script.
+            string response=await View.ExecuteScriptAsync($"prepareClose('{op}')").WaitAsync(TimeSpan.FromSeconds(5));
+            using var json=JsonDocument.Parse(response);
+            var value=json.RootElement;
+            saved=value.ValueKind==JsonValueKind.Object && value.TryGetProperty("ok",out var ok) && ok.ValueKind==JsonValueKind.True;
+            if (value.ValueKind==JsonValueKind.Object && value.TryGetProperty("steps",out var steps) &&
+                steps.ValueKind==JsonValueKind.Array && steps.GetArrayLength()<=8)
+                foreach (var row in steps.EnumerateArray())
+                    if (row.Deserialize<string[]>() is {Length:9} fields && fields[1]==op.ToString() &&
+                        fields.All(s=>s!=null && s.Length<=128)) Trace.Accept(fields);
+            if (value.ValueKind!=JsonValueKind.Object) Trace.Record(op,"protect","mismatch");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException or TimeoutException or JsonException)
+        {
+            Trace.Record(op,"protect",ex is TimeoutException?"timeout":"failed",error:new(ex.GetType().Name,ex.HResult.ToString("X8"),["OnFormClosing"]));
+            saved=false;
+        }
+        if (!saved) Trace.Record(op,"warning","pending");
         if (!saved && MessageBox.Show(this, "Secours indisponible. Quitter sans sauvegarder les modifications ?",
             "Ma Dictée", MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
+            Trace.Record(op,"finish","cancelled");
             closing = false;
             return;
         }
+        Trace.Record(op,"finish",saved?"protected":"user_discard");
         approved = true;
         BeginInvoke(Close);
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) Panel.Dispose();
+        if (disposing && !IsDisposed)
+        {
+            pulse.Dispose();
+            Trace.Shutdown();
+            Trace.Dispose();
+            transport?.Dispose();
+            Panel.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

@@ -3,9 +3,22 @@ internal static partial class Program
     static async Task VerifyPatch(string phase)
     {
         Console.WriteLine(phase);
+        bool restart=phase.EndsWith("-restart");
+        if (restart) phase=phase.Split('-')[0];
         if (phase=="settings") { await Settings(); return; }
         if (phase=="reopen")
         {
+            await Task.Delay(350);
+            Require(!main.Trace.Journal.Interrupted,"Aucun faux arrêt brutal");
+            var history=Directory.GetFiles(main.Trace.Journal.Folder,"*.jsonl").SelectMany(File.ReadLines)
+                .Select(s=>System.Text.Json.JsonSerializer.Deserialize<MaDictee.Fact>(s,MaDictee.Wire.Json)!).ToArray();
+            var failure=history.Single(f=>f.Action=="erase"&&f.Error?.Type=="QuotaExceededError");
+            var story=history.Where(f=>f.Operation==failure.Operation).ToArray();
+            Require(failure.Error!.Code=="22" && failure.Error.Frames.Contains("flushDraft") &&
+                story.Count(f=>f.Group!=null)==1 && story.Last().Observed=="kept_copy_available" &&
+                history.Any(f=>f.Action=="close"&&f.Error?.Type=="QuotaExceededError") &&
+                history.Any(f=>f.Action=="close"&&f.Observed=="cancelled"),
+                "Cause + protection + réponse relues sur disque · "+failure.View);
             await Photo("reopen");
             Console.WriteLine(await main.View.ExecuteScriptAsync("byId('draftPreview').textContent"));
             await Check("Reprise exacte après effacement", """
@@ -112,7 +125,9 @@ internal static partial class Program
               drafts()[0].text==='Phrase A. Phrase B.'&&drafts()[0].start===2&&drafts()[0].end===7&&
               !saveFault&&!undoButton.disabled&&!listItems(takePrefix).length&&prepareClose()
             """);
-        if (!floating) await Check("Annulation", """
+        // La campagne de reprise s'arrête sur l'effacement. La campagne
+        // historique exécute aussi Annuler, qui recrée un brouillon éditable.
+        if (!floating && !restart) await Check("Annulation", """
             undoButton.click();return box.value==='Phrase A. Phrase B.' && box.selectionStart===2 && box.selectionEnd===7
             """);
     }

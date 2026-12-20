@@ -6,11 +6,28 @@ internal static class Program
     static void Main(string[] args)
     {
         ApplicationConfiguration.Initialize();
-        var profile = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "MaDictee", "Alpes-Dev");
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        string local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var profile = Path.Combine(local, "MaDictee", "Alpes-Dev");
+        string environment = "development";
+        string? logs = Path.Combine(local, "McSkys", "Logs", "Ma-Dictee");
         if (args is ["--essai"])
+        {
             profile = Path.Combine(Path.GetTempPath(), "MaDictee-" + Guid.NewGuid());
-        using var main = new Studio(profile);
+            environment = "trial";
+            logs = null;
+        }
+        if (args is ["--banc"])
+        {
+            profile = Path.Combine(local, "MaDictee", "MD-001b");
+            environment = "bench";
+            logs = null;
+        }
+        using var main = new Studio(profile, environment, logs);
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+        {
+            if (e.ExceptionObject is Exception error) main.Fatal(error);
+        };
         Application.Run(main);
     }
 }

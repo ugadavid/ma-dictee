@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "product": {
+    "application": "Ma Dictée",
+    "platform": "Windows",
+    "version": "0.1.2.0",
+    "build": "00000000-0000-4000-8000-000000000001",
+    "environment": "test"
+  },
+  "reportId": "00000000-0000-4000-8000-000000000004",
+  "origin": "human",
+  "reason": "unexpected",
+  "view": "floating-mini",
+  "frozenAt": "2026-12-20T10:00:00.1234567Z",
+  "group": {
+    "occurrences": 1,
+    "first": "2026-12-20T10:00:00.1234567Z",
+    "last": "2026-12-20T10:00:00.1234567Z"
+  },
+  "facts": [
+    {
+      "schema": 1,
+      "utc": "2026-12-20T10:00:00.1234567Z",
+      "product": {
+        "application": "Ma Dictée",
+        "platform": "Windows",
+        "version": "0.1.2.0",
+        "build": "00000000-0000-4000-8000-000000000001",
+        "environment": "test"
+      },
+      "session": "00000000-0000-4000-8000-000000000002",
+      "operation": "00000000-0000-4000-8000-000000000003",
+      "component": "floating",
+      "view": "floating-mini",
+      "action": "erase",
+      "step": "write",
+      "expected": "verified",
+      "observed": "failed",
+      "durationMs": 12,
+      "level": "error",
+      "cause": "QuotaExceededError",
+      "lastStep": "write",
+      "error": {
+        "type": "QuotaExceededError",
+        "code": "22",
+        "frames": [
+          "storeRow",
+          "flushDraft",
+          "eraseText"
+        ]
+      },
+      "group": {
+        "occurrences": 1,
+        "first": "2026-12-20T10:00:00.1234567Z",
+        "last": "2026-12-20T10:00:00.1234567Z"
+      }
+    }
+  ],
+  "incomplete": false,
+  "expected": "Effacer après le secours.",
+  "actual": "Le texte est resté visible."
+}

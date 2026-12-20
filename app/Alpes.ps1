@@ -46,4 +46,30 @@ Replace-AlpsText "log('order','Modification annulée');changed();" "log('order',
 # Protéger également un texte composé uniquement d'espaces lors de la
 # commande explicite, et réessayer cette écriture en attente à la fermeture.
 Replace-AlpsText 'if(!dirty||!editor.value.trim())return true;' 'if(!dirty||!editor.value||(!keepState&&!pendingDraft&&!editor.value.trim()))return true;'
+# Les fonctions d'origine restent les seules à modifier le document.
+foreach ($fn in 'eraseText','prepareClose','restore','beginTake','endTake') {
+    Replace-AlpsText "function $fn(" "function core_$fn("
+}
+Replace-AlpsText "function setFormat(next)" "function core_setFormat(next,op)"
+Replace-AlpsText "host(next);" "trace(op,'move','pending');host(['window',op?.id||'',next]);"
+Replace-AlpsText "function flushDraft(keepState=false)" "function core_flushDraft(keepState,op)"
+Replace-AlpsText "storeRow(draftPrefix,snapshot,10);" "storeRow(draftPrefix,snapshot,10);verifyRow(draftPrefix+snapshot.id,snapshot);trace(op,'read','verified');"
+Replace-AlpsText "}catch{`n    pendingDraft=true;statusDraft(" "}catch(e){trace(op,'write',e?.name==='Mismatch'?'mismatch':'failed',e);`n    pendingDraft=true;statusDraft("
+Replace-AlpsText "function saveSession(copy){" "function saveSession(copy){const op=request('save');"
+Replace-AlpsText "if(!name){error.textContent=" "if(!name){trace(op,'finish','refused');error.textContent="
+Replace-AlpsText "error.textContent='Session modifiée ailleurs" "trace(op,'finish','conflict');error.textContent='Session modifiée ailleurs"
+Replace-AlpsText "localStorage.setItem(storagePrefix+id,JSON.stringify(record));" "trace(op,'write','pending');localStorage.setItem(storagePrefix+id,JSON.stringify(record));verifyRow(storagePrefix+id,record);"
+Replace-AlpsText "}catch{error.textContent='Stockage local indisponible ou plein." "}catch(e){trace(op,'finish',e?.name==='Mismatch'?'mismatch':'failed',e);error.textContent='Stockage local indisponible ou plein."
+Replace-AlpsText "current=record;dirty=false;finishDraft();" "current=record;dirty=false;finishDraft();trace(op,'finish','verified');"
+Replace-AlpsText "catch{report('Historique indisponible." "catch(e){trace(simulation,'archive','failed',e);report('Historique indisponible."
+Replace-AlpsText "await win.navigator.clipboard.writeText(source.value)" "await copyText(win,source.value)"
+Replace-AlpsText "await navigator.clipboard.writeText(" "await copyText(window,"
+Replace-AlpsText "function resumeDraft(item){" "function resumeDraft(item){const op=request('open');"
+Replace-AlpsText "draftPrefix+item.id)||'null');}catch{}" "draftPrefix+item.id)||'null');}catch(e){trace(op,'load','failed',e);}"
+Replace-AlpsText "if(!found||found.rev!==item.rev){" "if(!found||found.rev!==item.rev){trace(op,'finish','conflict');"
+Replace-AlpsText "tell('Brouillon repris ·" "trace(op,'finish',editor.value===item.text?'restored':'mismatch');tell('Brouillon repris ·"
+Replace-AlpsText '<script>' ("<script>`n'use strict';`n" + (Get-Content -Raw "$PSScriptRoot/trace.js") + "`n")
+Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/diagnostic.css") + '</style>')
+Replace-AlpsText '<script>' ((Get-Content -Raw "$PSScriptRoot/diagnostic.html") + '<script>')
+Replace-AlpsText 'offerDraft();' ("offerDraft();" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline

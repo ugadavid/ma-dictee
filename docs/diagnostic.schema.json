@@ -1,0 +1,332 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Diagnostic commun v1",
+  "oneOf": [
+    {
+      "$ref": "#/$defs/fact"
+    },
+    {
+      "$ref": "#/$defs/report"
+    },
+    {
+      "$ref": "#/$defs/receipt"
+    }
+  ],
+  "$defs": {
+    "product": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "application",
+        "platform",
+        "version",
+        "build",
+        "environment"
+      ],
+      "properties": {
+        "application": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "platform": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "version": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96
+        },
+        "build": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "environment": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        }
+      }
+    },
+    "group": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "occurrences",
+        "first",
+        "last"
+      ],
+      "properties": {
+        "occurrences": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "first": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "last": {
+          "type": "string",
+          "format": "date-time"
+        }
+      }
+    },
+    "error": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type",
+        "code",
+        "frames"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "frames": {
+          "type": "array",
+          "maxItems": 5,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 96,
+            "pattern": "^[a-zA-Z0-9._-]+$"
+          }
+        }
+      }
+    },
+    "fact": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "utc",
+        "product",
+        "session",
+        "operation",
+        "component",
+        "view",
+        "action",
+        "step",
+        "expected",
+        "observed",
+        "durationMs",
+        "level",
+        "cause",
+        "lastStep"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "utc": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "session": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "operation": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "component": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "step": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "expected": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "observed": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "durationMs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "level": {
+          "enum": [
+            "info",
+            "slow",
+            "error",
+            "critical"
+          ]
+        },
+        "cause": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "lastStep": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "error": {
+          "$ref": "#/$defs/error"
+        },
+        "group": {
+          "$ref": "#/$defs/group"
+        }
+      }
+    },
+    "report": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "schema",
+        "product",
+        "reportId",
+        "origin",
+        "reason",
+        "view",
+        "frozenAt",
+        "group",
+        "facts",
+        "incomplete"
+      ],
+      "properties": {
+        "schema": {
+          "const": 1
+        },
+        "product": {
+          "$ref": "#/$defs/product"
+        },
+        "reportId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "origin": {
+          "enum": [
+            "human",
+            "automatic"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "view": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        },
+        "frozenAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "group": {
+          "$ref": "#/$defs/group"
+        },
+        "facts": {
+          "type": "array",
+          "maxItems": 256,
+          "items": {
+            "$ref": "#/$defs/fact"
+          }
+        },
+        "incomplete": {
+          "type": "boolean"
+        },
+        "expected": {
+          "type": "string",
+          "maxLength": 800
+        },
+        "actual": {
+          "type": "string",
+          "maxLength": 800
+        }
+      },
+      "if": {
+        "properties": {
+          "origin": {
+            "const": "automatic"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "expected"
+              ]
+            },
+            {
+              "required": [
+                "actual"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    "receipt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "reportId",
+        "receiptId"
+      ],
+      "properties": {
+        "reportId": {
+          "type": "string",
+          "format": "uuid"
+        },
+        "receiptId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "^[a-zA-Z0-9._-]+$"
+        }
+      }
+    }
+  }
+}

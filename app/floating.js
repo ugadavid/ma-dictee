@@ -26,6 +26,7 @@ function moveMini(parent) {
 
 function redock() {
   if (!pip) return;
+  const op = request('dock');
   if (recording) endTake();
   if (pendingDraft) flushDraft();
   miniTimer?.();
@@ -34,14 +35,22 @@ function redock() {
   moveMini(dock);
   syncDetach();
   place();
-  host('dock');
+  trace(op,'move','pending');
+  host(['window',op?.id || '', 'dock']);
+  host(['scene',scene()]);
 }
 
 function detach() {
   if (pip) return redock();
+  const op = request('detach');
   if (!panel || panel.closed) {
     panel = window.open('about:blank', '_blank');
-    if (!panel || panel.closed) return tell('Détachement indisponible.');
+    if (!panel || panel.closed) {
+      trace(op,'finish','unavailable');
+      return tell('Détachement indisponible.');
+    }
+    watchErrors(panel);
+    panel.document.addEventListener('keydown',diagnosticKey,true);
     panel.document.documentElement.lang = 'fr';
     panel.document.head.append(document.querySelector('style').cloneNode(true));
     panel.document.body.className = 'popped';
@@ -55,7 +64,9 @@ function detach() {
   moveMini(panel.document.body);
   syncDetach();
   mRefresh();
-  host(format);
+  trace(op,'move','pending');
+  host(['window',op?.id || '',format]);
+  host(['scene',scene()]);
   mMic.focus({preventScroll:true});
   flash('Fenêtre détachée');
 }

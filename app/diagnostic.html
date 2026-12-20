@@ -1,0 +1,54 @@
+<button id="dxBadge" hidden></button>
+<dialog id="diagnostic" aria-labelledby="dxTitle">
+  <div class="modal">
+    <header>
+      <div><h2 id="dxTitle">Diagnostic</h2><small id="dxMeta"></small></div>
+      <button class="iconbtn" id="dxClose" aria-label="Fermer"></button>
+    </header>
+    <div class="scroll" id="dxBody">
+      <p class="dxWarn" role="status" id="dxWarning" hidden></p>
+      <p id="dxPrevious" hidden></p>
+      <section id="dxHome">
+        <button id="dxReport" class="primary">Quelque chose n’a pas fonctionné</button>
+        <p>Raconte ce qui s’est passé, même si aucune erreur ne s’affiche. Tu peux joindre les deux dernières minutes.</p>
+        <div class="dxActions">
+          <button id="dxRead" class="outline">Consulter le journal technique</button>
+          <button id="dxFolder" class="outline">Ouvrir le dossier des logs</button>
+        </div>
+        <details><summary>Emplacement sur cet ordinateur</summary><code id="dxPath"></code></details>
+        <div class="dxBox">
+          <strong id="dxChannel"></strong>
+          <p id="dxPolicy"></p>
+          <div id="dxList" aria-live="polite"></div>
+        </div>
+        <small>Ctrl + D dans chaque vue · Un clic sur les points de la poignée du Mini ou de la Capsule.</small>
+      </section>
+      <section id="dxJournal" hidden>
+        <h3>Journal technique</h3>
+        <p>Session en cours · du plus récent au plus ancien. Les lignes complètes sont dans le dossier des logs.</p>
+        <div id="dxEvents"></div>
+      </section>
+      <section id="dxForm" hidden>
+        <label>Qu’attendais-tu ?
+          <textarea id="dxExpected" maxlength="800" rows="2" placeholder="Je pensais que…"></textarea>
+        </label>
+        <label>Que s’est-il passé ?
+          <textarea id="dxActual" maxlength="800" rows="2" placeholder="J’ai vu…"></textarea>
+        </label>
+        <label class="dxActions"><input id="dxInclude" type="checkbox" checked> Joindre les traces des 120 secondes précédentes</label>
+        <p id="dxInterval"></p>
+        <div class="dxBox">
+          <strong id="dxTarget"></strong>
+          <p>Relis ton commentaire avant partage. Évite les noms, textes dictés et informations privées. Aucun fichier ni capture ne sera joint.</p>
+          <details open><summary>Aperçu exact du signalement</summary><pre id="dxPreview" tabindex="0"></pre></details>
+        </div>
+      </section>
+      <p id="dxStatus" role="status"></p>
+    </div>
+    <footer id="dxFooter" hidden>
+      <button id="dxBack">Annuler</button>
+      <button class="outline" id="dxCopy">Copier le diagnostic</button>
+      <button class="primary" id="dxSend">Confirmer l’envoi</button>
+    </footer>
+  </div>
+</dialog>
