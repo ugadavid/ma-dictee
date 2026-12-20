@@ -223,6 +223,7 @@ internal static partial class Program
         await Check("Longue avec pauses","return editor.value.includes('derrière les montagnes.')&&editor.value.endsWith('du piano pour ses amis.')&&listItems(takePrefix).length===3");
         foreach(var (name,input,pos,wanted) in new[]{
             ("dernier","Les sommets enneigés",20,"Les sommets"),
+            ("dernier","Ma version 0.3.0",16,"Ma version"),
             ("ligne","Un\nDeux\nTrois",6,"Un\nTrois"),
             ("phrase","Un. Deux. Trois.",6,"Un. Trois.")
         }){

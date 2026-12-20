@@ -11,7 +11,16 @@ internal static partial class Program
             ("Voilà l’après-midi.|","Voilà|"),("Le billet coûte 12,50 € demain|","Le billet coûte 12,50 €|"),
             ("Prix 12,50 €| demain","Prix| demain"),("Prix 12,50 € |demain","Prix |demain"),
             ("Lyon\nTotal 17 h 32|\nParis","Lyon\nTotal|\nParis"),("Lyon\n12,50 €|  \nParis","Lyon\n|\nParis"),
-            ("Lyon\n|Paris","Lyon\n|Paris"),("Un 12,|50 €","Un 12,|50 €"),("Le 20/12|/2026","Le 20/12|/2026")
+            ("Lyon\n|Paris","Lyon\n|Paris"),("Un 12,|50 €","Un 12,|50 €"),("Le 20/12|/2026","Le 20/12|/2026"),
+            ("Le prix est 12€50|","Le prix est|"),("RDV 17:32:10|","RDV|"),
+            ("Le 20.12.2026|","Le|"),("Ma version 0.3.0|","Ma version|"),("Il est 17 h 5|","Il est|"),
+            ("Prix 12€50.| demain","Prix| demain"),("RDV 17:32:10,| ici","RDV| ici"),
+            ("Le 20.12.2026.|","Le|"),("Version 0.3.0…| stable","Version| stable"),
+            ("Un\nIl est 17 h 5.| \nDeux","Un\nIl est|\nDeux"),
+            ("Prix 12€|50.","Prix 12€|50."),("RDV 17:32|:10","RDV 17:32|:10"),
+            ("Le 20.12.|2026","Le 20.12.|2026"),("Version 0.3|.0","Version 0.3|.0"),
+            ("Il est 17 h| 5","Il est 17 h| 5"),("Un 2. 3.14.|","Un 2.|"),
+            ("Le prix est 12€50 demain|","Le prix est 12€50|")
         }){
             await Task.Delay(160);
             var v=JsonSerializer.Serialize(input.Replace("|",""));

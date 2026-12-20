@@ -27,7 +27,16 @@ function lastUnit(text,caret){
   const next=text.indexOf('\n',caret);
   const line=text.slice(first,next<0?text.length:next);
   const at=caret-first;
-  const units=/<3|❤️?|\d{1,2}([/-])\d{1,2}\1(?:\d{4}|\d{2})(?!\d)|\d{1,2}(?::[0-5]\d|[ \u00a0\u202f]*h(?:[ \u00a0\u202f]*[0-5]\d)?)(?![\p{L}\d])|[+-]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:[,.]\d+)?(?:[ \u00a0\u202f]*(?:€|%|euros?\b))?(?![\p{L}\d])|[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'‑-][\p{L}\p{M}\p{N}]+)*/giu;
+  // Motifs fermés, sans espace autour du point de version, ni après
+  // les deux points de l'heure. Une fin de phrase reste une frontière.
+  const units=new RegExp([
+    /<3|❤️?/,
+    /\d{1,2}([./-])\d{1,2}\1(?:\d{4}|\d{2})(?![\p{L}\d]|\.\d)/,
+    /\d{1,5}(?:\.\d{1,5}){2,3}(?![\p{L}\d]|\.\d)/,
+    /(?:[01]?\d|2[0-3])(?::[0-5]\d(?::[0-5]\d)?|[ \u00a0\u202f]*h(?:[ \u00a0\u202f]*[0-5]?\d)?)(?![\p{L}\d]|:\d)/,
+    /[+-]?(?:\d{1,3}(?:[ \u00a0\u202f]\d{3})+|\d+)(?:€\d{2}|(?:[,.]\d+)?(?:[ \u00a0\u202f]*(?:€|%|euros?\b))?)(?![\p{L}\d])/,
+    /[\p{L}\p{N}][\p{L}\p{M}\p{N}]*(?:[’'‑-][\p{L}\p{M}\p{N}]+)*/
+  ].map(pattern=>pattern.source).join('|'),'giu');
   let last;
   for(const token of line.matchAll(units)){
     if(token.index>=at)break;

@@ -1,12 +1,12 @@
 // Cette préférence est volontairement limitée à la session déverrouillée.
 var externalMode=false,fieldName='none',destChip,destStudio,directKey,unsavedTake;
 function fieldLabel(name){
-  return ({web:'Chrome dédié',edit:'Champ Windows',notepad:'Bloc-notes'})[name]||'Choisir un champ';
+  return ({chat:'ChatGPT',click:'Clique dans le message',web:'Chrome dédié',edit:'Champ Windows',notepad:'Bloc-notes'})[name]||'Choisir un champ';
 }
 function paintDestination(){
   if(!destChip)return;
   const t=voiceTake, name=fieldLabel(t?.aim?.name||fieldName);
-  const label=externalMode?(t?.lost?'Cible changée':'→ '+name):'Ma Dictée ▾';
+  const label=externalMode?(t?.lost?'Cible changée':name==='Clique dans le message'?'Choisir le message':'→ '+name):'Ma Dictée ▾';
   for(const button of [destChip,destStudio]){
     button.textContent=label;
     button.title=externalMode?'Au curseur · '+name+' · Revenir à Ma Dictée':'Destination · Ma Dictée · Choisir Au curseur';
@@ -82,6 +82,10 @@ function initDestination(){
     if(d.kind==='aim'&&t.state==='aiming'){
       if(!d.ok){
         finishVoice('refused');
+        if(fieldName==='click'||fieldName==='chat'){
+          showFeedback('Clique dans le message',true);
+          return engineOptions('Clique dans le message · micro coupé',[['Ma Dictée',()=>destination('internal')],['Fermer']]);
+        }
         showFeedback('! Choisir un champ',true);
         return engineOptions('Champ incompatible · micro coupé',[['Ma Dictée',()=>destination('internal')],['Fermer']]);
       }
@@ -104,6 +108,7 @@ function resolveExternal(order,phrase){
     }
     if(!erase){
       finishVoice('refused');
+      if(aim.name==='chat')return showFeedback('Ordre indisponible ici',true);
       return showFeedback(order==='mot'?'! Insertion non identifiable':'! Ordre interne uniquement',true);
     }
   }else{
@@ -132,7 +137,7 @@ function externalEffect(t,result){
   let saved=result!=='storage';
   if(row&&saved)try{verifyRow(takePrefix+row.id,row)}catch{saved=false}
   const message=!saved?(ok?'Inséré · secours en panne':'Secours en panne · vérifie la cible'):
-    ok?(!row?'✓ Dernier mot effacé':t.aim.selection?'✓ Sélection remplacée':'Inséré · '+fieldLabel(t.aim.name)):
+    ok?(t.aim.name==='chat'?'Inséré · ChatGPT':!row?'✓ Dernier mot effacé':t.aim.selection?'✓ Sélection remplacée':'Inséré · '+fieldLabel(t.aim.name)):
     ({lost:row?'Cible changée · prise conservée':'Cible changée · ordre refusé',
       refused:'Insertion refusée',mismatch:'Insertion incorrecte'})[result]||'Insertion à vérifier';
   finishVoice(!saved?'stored_partial':ok?(row?'inserted':'applied'):result==='mismatch'?'mismatch':result==='unknown'?'failed':'refused');

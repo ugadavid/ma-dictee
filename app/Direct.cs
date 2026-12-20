@@ -8,6 +8,15 @@ namespace MaDictee;
 internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPanel panel) : IDisposable
 {
     internal readonly WebTarget Browser=new();
+    internal readonly ChatLink Chat=new();
+    bool probing;
+    long nextProbe;
+    string examined="none";
+    internal void Listen(){
+        Chat.Disconnected+=()=>{if(shot?.Target.Kind=="chat")Drop();};
+        _=Chat.Listen();
+    }
+    internal object Diagnosis()=>new {enabled,examined,connected=Chat.Pid!=0};
     sealed record Shot(Guid Id,Identity Target,Slice Sample,string? Previous);
     sealed record Receipt(Identity Target,int Caret,string Fragment){
         internal readonly long Stamp=Environment.TickCount64;
@@ -27,7 +36,7 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
     internal bool Enabled=>enabled;
     internal event Action? Disarmed;
     internal void Interrupt()=>Drop();
-    internal bool Armed(Guid id)=>shot?.Id==id&&Current(Browser.Pid)==shot.Target;
+    internal bool Armed(Guid id)=>shot?.Id==id&&Current(Browser.Pid,Chat.Pid)==shot.Target;
     internal bool Busy=>writing||acquiring!=Guid.Empty;
     internal void Enable(bool value)
     {
@@ -69,13 +78,34 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         if(!enabled||writing)return;
         if(!Desktop()){Reset();return;}
         if(last is {} r&&Environment.TickCount64-r.Stamp>180000)Drop();
-        var current=Current(Browser.Pid);
+        var current=Current(Browser.Pid,Chat.Pid);
         var target=shot?.Target??last?.Target;
         try{
-            if(target!=null&&(current!=target||target.Kind!="web"&&
+            if(target!=null&&(current!=target||target.Kind is not ("web" or "chat")&&
                 (shot is {} s?!At(target,s.Sample.Start,s.Sample.End):!At(target,last!.Caret,last.Caret))))Drop();
         }catch{Drop();}
-        string name=current?.Kind??"none";
+        if(current?.Kind=="chat"){
+            if(!probing&&Environment.TickCount64>=nextProbe)_=InspectChat(current);
+            return;
+        }
+        var family=current?.Kind??ForegroundFamily();
+        if(family!=null)examined=family;
+        Display(current?.Kind??"none");
+    }
+
+    async Task InspectChat(Identity current){
+        probing=true;
+        var id=shot?.Id??Guid.Empty;
+        int guard=epoch;
+        try{
+            var status=await Chat.Probe(id);
+            if(!enabled||writing||guard!=epoch||Current(Browser.Pid,Chat.Pid)!=current)return;
+            if(id!=Guid.Empty&&shot?.Id==id&&status!="ready")Drop();
+            examined=status switch{"ready"=>"chat","click"=>"click",_=>"chrome"};
+            Display(examined=="chrome"?"none":examined);
+        }finally{probing=false;nextProbe=Environment.TickCount64+250;}
+    }
+    void Display(string name){
         if(name!=label){
             label=name;
             reply(new{kind="field",name});
@@ -83,6 +113,7 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
     }
     void Drop(){
         epoch++;
+        if(shot is {Target.Kind:"chat"} pinned&&!disposed)_=Chat.Forget(pinned.Id);
         if(shot is {} s&&!disposed)reply(new{kind="lost",id=s.Id});
         if((shot?.Target??last?.Target)?.Kind=="web")Browser.Forget();
         shot=null;last=null;
@@ -104,16 +135,17 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         acquiring=id;
         int guard=epoch;
         try{
-            var t=Current(Browser.Pid);
+            var t=Current(Browser.Pid,Chat.Pid);
             if(t==null){trace.Record(id,"target","refused",cause:"unsupported");return;}
             trace.Record(id,"target",t.Kind);
             if(last?.Target!=t){Drop();guard=epoch;}
-            if(t.Kind!="web"&&changes==0){
+            if(t.Kind is not ("web" or "chat")&&changes==0){
                 changes=SetWinEventHook(0x8001,0x8014,0,notify!,(uint)t.Pid,0,0);
                 if(changes==0)return;
             }
-            var b=t.Kind=="web"?await Browser.Aim(id):Read(t);
-            if(!enabled||b==null||epoch!=guard||Current(Browser.Pid)!=t)return;
+            var b=t.Kind switch{"chat"=>await Chat.Aim(id),"web"=>await Browser.Aim(id),_=>Read(t)};
+            if(t.Kind=="chat"&&b==null){trace.Record(id,"target","refused",cause:"composer_unavailable");return;}
+            if(!enabled||b==null||epoch!=guard||Current(Browser.Pid,Chat.Pid)!=t)return;
             string? previous=null;
             if(last is {} r&&b.Start==b.End&&b.End==r.Caret&&
                (t.Kind=="web"?Browser.CanErase:Read(t,b.End-Size(t,r.Fragment),b.End).Selected==NativeText(t,r.Fragment)))
@@ -150,8 +182,15 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
             }
             // Vider les notifications de focus déjà en file avant la dernière comparaison.
             await Task.Yield();
-            if(shot!=s||Current(Browser.Pid)!=t)return;
+            if(shot!=s||Current(Browser.Pid,Chat.Pid)!=t)return;
             writing=true;
+            if(t.Kind=="chat"){
+                asked=true;
+                trace.Record(id,"method","composer");
+                result=await Chat.Apply(id,fragment);
+                if(result=="verified"&&(shot!=s||Current(Browser.Pid,Chat.Pid)!=t))result="unknown";
+                return;
+            }
             if(t.Kind=="web"){
                 asked=true;
                 trace.Record(id,"method","dom");
@@ -160,7 +199,7 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
                 if(result=="verified"&&shot==s&&erase==0)last=new(t,s.Sample.Start+fragment.Length,fragment);
                 return;
             }
-            if(Read(t)!=s.Sample||Current(Browser.Pid)!=t)return;
+            if(Read(t)!=s.Sample||Current(Browser.Pid,Chat.Pid)!=t)return;
             int start=s.Sample.Start,end=s.Sample.End;
             var expected=s.Sample;
             if(erase>0){
@@ -168,20 +207,20 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
                 if(Read(t,start-Size(t,previous),start).Selected!=NativeText(t,previous))return;
                 start-=Size(t,previous[^erase..]);
                 expected=Read(t,start,end);
-                if(Current(Browser.Pid)!=t||!At(t,end,end))return;
+                if(Current(Browser.Pid,Chat.Pid)!=t||!At(t,end,end))return;
                 Message(t.Field,0xb1,start,end);
             }
             trace.Record(id,"method","replace_selection");
-            if(shot!=s||Current(Browser.Pid)!=t||!At(t,start,end))return;
+            if(shot!=s||Current(Browser.Pid,Chat.Pid)!=t||!At(t,start,end))return;
             asked=true;
             Replace(t,fragment);
             trace.Record(id,"dispatch","accepted");
             await Task.Delay(100);
-            if(shot!=s||Current(Browser.Pid)!=t){result="unknown";return;}
+            if(shot!=s||Current(Browser.Pid,Chat.Pid)!=t){result="unknown";return;}
             int caret=start+Size(t,fragment);
             var actual=Read(t,start,caret);
             bool exact=actual.Selected==NativeText(t,fragment)&&actual.Left==expected.Left&&actual.Right==expected.Right&&
-                At(t,caret,caret)&&Current(Browser.Pid)==t;
+                At(t,caret,caret)&&Current(Browser.Pid,Chat.Pid)==t;
             result=exact?"verified":"mismatch";
             if(exact&&erase==0)last=new(t,caret,fragment);
         }
@@ -202,6 +241,7 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         disposed=true;
         Enable(false);
         monitor.Dispose();
+        Chat.Dispose();
         Browser.Dispose();
     }
 }

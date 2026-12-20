@@ -31,7 +31,7 @@ internal sealed partial class Studio
         Reply(new {
             kind=show?"show":"status",degraded=log.Degraded,gap=log.Gap,previous=log.Previous,
             bench=transport!=null,items,queueWarning,path=log.Folder,view=currentView,
-            Trace.Product.Environment,Trace.Product.Version
+            destination=CursorTarget.Diagnosis(),Trace.Product.Environment,Trace.Product.Version
         });
     }
 

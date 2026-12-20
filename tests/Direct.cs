@@ -94,6 +94,9 @@ internal static partial class Program
             Console.WriteLine(await Web("focus","trip"));
         }else{
             (root,h)=await Note.Launch();
+            // Laisser finir l’ouverture du nouvel onglet avant la sélection de test.
+            await Task.Delay(1100);
+            Require(Note.GetForegroundWindow()==root&&Note.Focus(root)==h&&Note.Read(h)==Note.Train,"Document jetable toujours actif");
             Note.SendMessage(h,0xb1,18,14);
         }
         Console.WriteLine("Cible avant réduction "+NativeField.Current(browser.Pid)?.Kind);

@@ -132,6 +132,22 @@ function showDiagnostic(){
       renderList(d.items);
       if(d.kind==='status')return;
       bench=d.bench;
+      if(realVoice()&&d.destination){
+        const {enabled,examined,connected}=d.destination;
+        const routes={
+          chat:'ChatGPT · message actif · édition du brouillon',
+          click:'ChatGPT · clique dans le message',
+          chrome:connected?'Chrome · champ non reconnu. Recharge ChatGPT et clique dans le message.':
+            'Chrome · ouvre ChatGPT et clique sur l’extension Ma Dictée.',
+          textotheque:'Textothèque · corps du document non identifié. Utilise la copie volontaire.',
+          notepad:'Bloc-notes · texte · remplacement de la sélection',
+          edit:'Champ Windows · remplacement de la sélection',
+          web:'Chrome dédié · champ du banc · édition locale'
+        };
+        get('Where').hidden=false;
+        get('Route').textContent=enabled?'Dernière cible · '+(routes[examined]||'Champ non reconnu. Place le curseur dans un message.'):'Ma Dictée · document interne. Choisis Au curseur pour écrire ailleurs.';
+        get('Link').textContent='Extension ChatGPT · '+(connected?'reliée':'hors ligne')+' · aucun envoi du message';
+      }
       const views={'floating-slim':'Capsule flottante','floating-mini':'Mini flottant',studio:'Studio',mini:'Mini',slim:'Capsule'};
       get('Meta').textContent='Ma Dictée '+d.version+' · '+views[d.view]+' · '+d.environment;
       get('Path').textContent=d.path;

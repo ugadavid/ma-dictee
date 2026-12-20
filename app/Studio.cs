@@ -126,7 +126,10 @@ internal sealed partial class Studio : Form
                 {
                     ready = await View.ExecuteScriptAsync("typeof prepareClose==='function' && miniReady && !!editor && !!mMic")=="true";
                     Trace.Record(start,"finish",ready?"interactive":"mismatch",critical:!ready);
-                    if(ready&&chrome!=null)Reply(new{kind="engines"});
+                    if(ready&&chrome!=null){
+                        CursorTarget.Listen();
+                        Reply(new{kind="engines"});
+                    }
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
                 { Trace.Native(start,ex,true); }

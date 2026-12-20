@@ -46,7 +46,17 @@ internal static class NativeField
     }
     internal sealed record Identity(nint Root,nint Field,int Pid,int Thread,string Kind,bool Rich,bool Multiline);
     internal sealed record Slice(int Start,int End,int Length,string Left,string Selected,string Right);
-    internal static Identity? Current(int chromePid)
+    internal static string? ForegroundFamily(){
+        var h=GetForegroundWindow();
+        if(h==0||GetWindowThreadProcessId(h,out int pid)==0||pid==Environment.ProcessId)return null;
+        try{
+            using var process=Process.GetProcessById(pid);
+            return process.ProcessName.ToLowerInvariant() switch{
+                "chrome"=>"chrome","textotheque" or "textothèque"=>"textotheque",_=>"other"
+            };
+        }catch{return "other";}
+    }
+    internal static Identity? Current(int chromePid,int chatPid=0)
     {
         if(!Desktop())return null;
         nint root=GetForegroundWindow();
@@ -58,7 +68,8 @@ internal static class NativeField
         var field=gui.focus;
         if(field==0||GetAncestor(field,2)!=root||!IsWindowEnabled(field)||!IsWindowVisible(field))return null;
         string type=Class(field),name=Class(root);
-        bool web=chromePid>0&&pid==chromePid&&name=="Chrome_WidgetWin_1";
+        bool chat=chatPid>0&&pid==chatPid&&name=="Chrome_WidgetWin_1";
+        bool web=chat||chromePid>0&&pid==chromePid&&name=="Chrome_WidgetWin_1";
         bool note=name=="Notepad",rich=note&&type is "RichEditD2DPT" or "RichEditD2D";
         if(!web){
             if(!rich&&type!="Edit"&&!type.StartsWith("WindowsForms10.EDIT.",StringComparison.OrdinalIgnoreCase))return null;
@@ -69,13 +80,14 @@ internal static class NativeField
         }
         try{
             using var process=Process.GetProcessById(pid);
+            if(process.ProcessName.ToLowerInvariant() is "textotheque" or "textothèque")return null;
             if(note&&!process.ProcessName.Equals("notepad",StringComparison.OrdinalIgnoreCase))return null;
             if(!web&&(process.ProcessName.ToLowerInvariant() is "chrome" or "code" or "windowsterminal" or "conhost" or "powershell" or "pwsh" or "cmd"))return null;
             using var handle=OpenProcess(0x1000,false,pid);
             if(handle.IsInvalid||!OpenProcessToken(handle,8,out var token))return null;
             using(token)if(!GetTokenInformation(token,20,out int elevated,4,out _)||elevated!=0)return null;
         }catch(Exception e) when(e is ArgumentException or InvalidOperationException or System.ComponentModel.Win32Exception){return null;}
-        return new(root,field,pid,thread,web?"web":note?"notepad":"edit",rich,web||(Style(field,-16)&4)!=0);
+        return new(root,field,pid,thread,chat?"chat":web?"web":note?"notepad":"edit",rich,web||(Style(field,-16)&4)!=0);
     }
     internal static int Message(nint h,int m,int w=0,nint l=0)
     {

@@ -149,3 +149,9 @@ Une prise conserve son UUID pendant les changements de format. Les faits `gestur
 | readback / verified | Le contrôle ciblé a été relu. Voir aussi la fin de prise pour la protection locale. |
 
 Les faits techniques ne transportent ni titre, ni PID ou identifiant de fenêtre, ni emplacement du document, ni extrait du champ ou de la dictée. La transcription finale externe est dans l’historique local des prises, distinct des journaux. [Exemple d’écart reproduit](../reports/MD-003/incident.md).
+
+## MD-003a · Où va ma dictée ?
+
+Depuis le flottant ou Ctrl+D dans Studio, la dernière cible examinée reste visible quand le diagnostic prend le focus. L’état de l’extension ChatGPT est indépendant du moteur vocal. En recette, les traces sont dans `%LOCALAPPDATA%\MaDictee\MD-003a\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`.
+
+Pour une même opération éphémère, repérer `target/chat`, puis `target/verified`, `archive/verified`, `method/composer` et `readback`. Le refus `composer_unavailable` invite à cliquer dans le message. Après `lost`, retrouver la prise dans l’historique. Après `unknown` ou `mismatch`, contrôler le brouillon avant toute copie. La reconnexion ne relance rien. Aucune conversation ni donnée de navigation dans ces faits. [Deux pannes discrètes reproduites](../reports/MD-003a/incident.md).
