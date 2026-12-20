@@ -79,5 +79,5 @@ window.chrome.webview.addEventListener('message', e => {
 
 function prepareClose() {
   endTake();
-  return !dirty || discarded || flushDraft();
+  return !dirty || (discarded && !saveFault) || flushDraft();
 }

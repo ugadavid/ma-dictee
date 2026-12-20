@@ -32,4 +32,18 @@ Replace-AlpsText 'miniTimer=setTimeout(' 'miniTimer=visibleTimeout('
 # Une sélection peut évoluer dans Studio sans modification du texte.
 Replace-AlpsText "mEditor.onselect=mEditor.onblur=saveCaret;" "mEditor.onblur=saveCaret;"
 Replace-AlpsText "miniEl('miniCount').textContent=n+(n>1?' mots':' mot');" "if(!miniEl('miniCount').dataset.bad)miniEl('miniCount').textContent=n+(n>1?' mots':' mot');"
+# Studio et Mini exécutent la même commande. L'annulation garde aussi le
+# défilement du Mini en mémoire, sans modifier les enregistrements locaux.
+$start = $html.IndexOf("byId('erase').onclick=")
+$end = $html.IndexOf("byId('copy').onclick=", $start)
+$html = $html.Remove($start, $end-$start).Insert($start, "byId('erase').onclick=eraseText;`n")
+Replace-AlpsText "miniEl('mErase').onclick=()=>{byId('erase').click();flash('Effacé · ↶ pour restaurer');};" "miniEl('mErase').onclick=eraseText;"
+$start = $html.IndexOf('function beforeErase(){')
+$end = $html.IndexOf('function leaveDraft()', $start)
+$html = $html.Remove($start, $end-$start).Insert($start, (Get-Content -Raw "$PSScriptRoot/erase.js") + "`n")
+Replace-AlpsText 'stop();writeText(undoPoint);undoPoint=null;' 'stop();const previous=undoPoint;writeText(previous);undoPoint=null;'
+Replace-AlpsText "log('order','Modification annulée');changed();" "log('order','Modification annulée');changed();restoreEraseContext(previous);"
+# Protéger également un texte composé uniquement d'espaces lors de la
+# commande explicite, et réessayer cette écriture en attente à la fermeture.
+Replace-AlpsText 'if(!dirty||!editor.value.trim())return true;' 'if(!dirty||!editor.value||(!keepState&&!pendingDraft&&!editor.value.trim()))return true;'
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline

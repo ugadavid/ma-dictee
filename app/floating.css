@@ -15,3 +15,8 @@
 }
 #mini:not(.slim) #unpin { display: none }
 .popped #mini:not(.slim) #unpin { display: inline-flex }
+/* L'alerte sur deux lignes recouvre entièrement le libellé sous-jacent. */
+#mini:not(.slim):has(#miniCount[data-bad]) .miniToast { max-width: calc(100% - 110px) }
+
+/* La piste occupe déjà toute la largeur disponible dans ce panneau. */
+#settings #size { margin-inline: 0 }

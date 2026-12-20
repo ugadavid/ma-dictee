@@ -2,7 +2,7 @@ using MaDictee;
 using Microsoft.Web.WebView2.Core;
 using System.Diagnostics;
 
-internal static class Program
+internal static partial class Program
 {
     static readonly string Output = Path.GetFullPath("obj/recette");
     static Studio main = null!;
@@ -11,25 +11,33 @@ internal static class Program
     [STAThread]
     static int Main(string[] args)
     {
-        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles();
+        string[] original = ["interrupt", "resume"];
+        string[] patch = ["settings", "studio", "mini", "floating", "reopen", "early", "normal"];
         Directory.CreateDirectory(Output);
-        if (args.Length == 0)
+        if (args.Length == 0 || args is ["--md001a"])
         {
-            string name = Guid.NewGuid().ToString();
-            foreach (string phase in new[] { "interrupt", "resume" })
+            string name = "";
+            string[] phases = args.Length == 0 ? original : patch;
+            int failed = 0;
+            foreach (string phase in phases)
             {
-                using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"{phase} {name}") {
-                    UseShellExecute = false
-                })!;
-                if (!process.WaitForExit(90000)) { process.Kill(); return 2; }
+                if (phase is not ("resume" or "reopen")) name = Guid.NewGuid().ToString();
+                int code = TestDesktop.Run(phase, name, Output);
                 if (phase == "interrupt" && !File.Exists(Path.Combine(Output, name, "ready"))) return 1;
-                if (phase == "resume" && process.ExitCode != 0) return process.ExitCode;
-                Thread.Sleep(1000);
+                if (phase != "interrupt" && code != 0) failed++;
+                if (phase is "interrupt" or "floating") Thread.Sleep(1000);
             }
-            return 0;
+            return failed == 0 ? 0 : 1;
         }
-        main = new Studio(Path.Combine(Output, Guid.Parse(args[1]).ToString()));
-        if (args[0] == "interrupt") main.ClientSize = new Size(929, 973);
+        if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
+            !(original.Contains(args[0]) || patch.Contains(args[0]))) return 2;
+        using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
+        Console.SetOut(log);
+        Console.SetError(log);
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
+        Application.EnableVisualStyles();
+        main = new Studio(Path.Combine(Output, profileId.ToString()));
+        if (args[0] != "resume") main.ClientSize = new Size(929, 973);
         main.Shown += async (_, _) =>
         {
             try
@@ -45,7 +53,8 @@ internal static class Program
                     Console.Out.Flush();
                     Process.GetCurrentProcess().Kill();
                 }
-                else await Verify();
+                else if (args[0] == "resume") await Verify();
+                else await VerifyPatch(args[0]);
                 result = 0;
             }
             catch (Exception ex) { Console.Error.WriteLine(ex); }
@@ -63,11 +72,12 @@ internal static class Program
         Console.WriteLine("OK " + label);
     }
 
-    static async Task Photo(string name)
+    static async Task Photo(string name, bool floating = false)
     {
         await Task.Delay(300);
         using var file = File.Create(Path.Combine(Output, name + ".png"));
-        await main.View.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+        var view = floating ? main.Panel.View : main.View;
+        await view.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
     }
 
     static async Task Seed()
