@@ -17,7 +17,7 @@ internal static partial class Checks
     [DllImport("user32.dll")] static extern void mouse_event(uint flags,uint x,uint y,uint data,nuint extra);
     static async Task ClickOwn(nint root,Point point){
         var old=Cursor.Position;
-        if(Keyboard.GetAncestor(WindowFromPoint(point),2)!=root)throw new Exception("Point masqué");
+        if(Keyboard.GetAncestor(WindowFromPoint(point),2)!=root)throw new Exception("Point masqué "+point);
         Cursor.Position=point;
         await Task.Delay(60);
         if(Cursor.Position!=point||Keyboard.GetAncestor(WindowFromPoint(point),2)!=root)throw new Exception("Point perdu");
@@ -25,13 +25,32 @@ internal static partial class Checks
         await Task.Delay(135);
         if(Cursor.Position==point)Cursor.Position=old;
     }
+    [DllImport("user32.dll")] static extern bool ShowWindow(nint h,int cmd);
+    static async Task ShowField(Form field){
+        await Task.Delay(180);
+        ShowWindow(field.Handle,9);
+        field.TopMost=true;
+        field.BringToFront();
+        field.Activate();
+    }
+    static async Task ForegroundField(nint h){
+        if(SetForegroundWindow(h))return;
+        for(int i=0;i<120;i++){
+            if(Keyboard.GetForegroundWindow()==h)return;
+            foreach(var pt in new[]{new Point(340,175),new Point(600,180),new Point(600,225),new Point(130,192)}){
+                if(Keyboard.GetAncestor(WindowFromPoint(pt),2)!=h)continue;
+                await ClickOwn(h,pt);
+                return;
+            }
+            await Task.Delay(200);
+        }
+        throw new Exception("Point masqué");
+    }
     static async Task Activate(Process p){
         p.Refresh();
         var h=p.MainWindowHandle;
         if(h==0)throw new Exception("Témoin absent");
-        if(!SetForegroundWindow(h)){
-            await ClickOwn(h,new Point(340,142));
-        }
+        await ForegroundField(h);
         await Task.Delay(200);
     }
     static string folder="";
@@ -68,6 +87,8 @@ internal static partial class Checks
                         case "password":password.Focus();break;
                         case "readonly":locked.Focus();break;
                         case "reset":form.Activate();input.Text=Before;input.Focus();input.Select(Before.IndexOf("Lyon",StringComparison.Ordinal)+4,-4);changes=0;break;
+                        case "away":neighbor.Focus();break;
+                        case "concurrent":input.SelectedText="x";break;
                         case "move":input.Select(0,0);break;
                         case "round":neighbor.Focus();input.Focus();break;
                         case "undo":input.Undo();break;
@@ -78,19 +99,18 @@ internal static partial class Checks
                 File.WriteAllText(tmp,string.Join("\n",command,input.Text,input.SelectionStart,input.SelectionLength,neighbor.Text,changes));
                 try{File.Move(tmp,Path.Join(folder,"observed"),true);}catch(IOException){}
             };
-            form.Shown+=(_,_)=>{form.Activate();timer.Start();};
+            form.Shown+=async (_,_)=>{await ShowField(form);timer.Start();};
             Application.Run(form);return 0;
         }
         try{
+            if(args.Length>0&&args[0]=="--measure")return Measure(args);
             if(args is ["--restart"]){
                 int first=Run("save");
                 if(first!=0)return first;
                 Thread.Sleep(900);
                 return Run("resume");
             }
-            if(args is ["--selection"]){Task.Run(Inspect).GetAwaiter().GetResult();return 0;}
-            if(args is ["--fixed"]){Fixed().GetAwaiter().GetResult();return 0;}
-            if(args is ["--scene", "board" or "tail" or "long" or "ville" or "whisper" or "chrome" or "manual"])return Run(args[1]);
+            if(args is ["--scene", "startup" or "board" or "tail" or "positive" or "ville" or "whisper" or "chrome" or "manual"])return Run(args[1]);
             return 2;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }
@@ -117,41 +137,6 @@ internal static partial class Checks
         var info=new ProcessStartInfo(Environment.ProcessPath!){UseShellExecute=false};
         info.ArgumentList.Add("--field");info.ArgumentList.Add(folder);
         return Process.Start(info)!;
-    }
-    static async Task Fixed(){
-        using var field=Board();
-        try{
-            await Task.Delay(1400);
-            await Activate(field);
-            foreach(string phrase in new[]{"Grenoble","Grenoble",Literal,Literal,new string('X',128)+"É",string.Concat(Enumerable.Repeat("Été à Grenoble ! ",55))}){
-                await Order("reset");
-                var clip=GetClipboardSequenceNumber();
-                var t=Keyboard.Current()??throw new Exception("Premier plan");
-                Check(t.Pid==field.Id,"Propriétaire du champ témoin");
-                var a=Keyboard.Read(t);
-                Check(a.Area?.Selection=="Lyon","Sélection inversée");
-                var batch=Keyboard.Prepare(phrase)!;
-                Check(a.Same(Keyboard.Read(t))&&!Keyboard.Modifiers()&&Keyboard.Current()==t,"Contrôle avant frappe");
-                Check(Keyboard.Send(batch)==batch.Length,"Lot unique accepté");
-                await Task.Delay(phrase.Length>200?2300:520);
-                string[] seen=await Data();
-                Console.WriteLine("Relecture "+Keyboard.Verify(a,phrase));
-                var expected=Before.Replace("Lyon",phrase);
-                Console.WriteLine($"Longueur {phrase.Length} écart {seen[1].Length-expected.Length} différences {string.Join(",",Enumerable.Range(0,Math.Min(seen[1].Length,expected.Length)).Where(i=>seen[1][i]!=expected[i]).Take(14))}");
-                Check(seen[1]==expected,"Texte exact");
-                Check(int.Parse(seen[2])==seen[1].IndexOf(" demain.")&&seen[3]=="0"&&seen[4]=="Témoin","Curseur, voisin");
-                Check(clip==GetClipboardSequenceNumber(),"Presse-papiers");
-                await Order("undo");
-                Console.WriteLine("Annulation unique "+((await Data())[1]==Before));
-            }
-            foreach(string issue in new[]{"password","readonly"}){
-                await Order(issue);
-                var target=Keyboard.Current()!;
-                Check(target.Pid==field.Id,"Témoin");
-                try{Keyboard.Read(target);throw new Exception("Champ accepté");}
-                catch(Keyboard.Refusal ex){Console.WriteLine("Refus "+issue+" "+ex.Message);}
-            }
-        }finally{await Order("end");}
     }
 }
 #endif

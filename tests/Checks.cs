@@ -30,8 +30,23 @@ internal static partial class Program
         internal void Advance(double seconds)=>ticks+=TimeSpan.FromSeconds(seconds).Ticks;
     }
 
+    static void CheckUnicode()
+    {
+        string[] elements=["C","o","u","c","o","u"," ","e\u0301","é","🐺","❤️","👩🏽‍💻","’","1","2",",","5","0","\u00a0","€"];
+        string text=string.Concat(elements);
+        foreach(int width in new[]{1,2,3,4,5,7,20}){
+            var actual=Keyboard.Batches(text,width);
+            var expected=elements.Chunk(width).Select(group=>Keyboard.Prepare(string.Concat(group))!).ToArray();
+            Require(actual.Length==expected.Length&&actual.Zip(expected).All(pair=>
+                pair.First.Length%2==0&&pair.First.SequenceEqual(pair.Second)),"Graphèmes et paires Unicode, largeur "+width);
+        }
+        Require(new[]{"","\ud800","\udc00","\udc00\ud800","a\n","b\t","c\r","d\u2028","e\u2029",new string('x',4097)}
+            .All(value=>Keyboard.Prepare(value)==null),"Aucun lot invalide ou caractère de commande");
+    }
+
     static async Task<int> Checks()
     {
+        CheckUnicode();
         string profile=Path.Combine(Output,Guid.NewGuid().ToString(),"FAUX_CHEMIN_751");
         string folder=Path.Join(profile,"Logs");
         var clock=new Clock();

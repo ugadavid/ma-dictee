@@ -5,7 +5,15 @@ foreach($name in 'chat','cursor','fr.mcskys.madictee.chat032.json'){
     if(Test-Path (Join-Path $root $name)){throw "Fichier de destination inattendu"}
 }
 $assembly=Join-Path $root 'MaDictee.dll'
-if([Reflection.AssemblyName]::GetAssemblyName($assembly).Version.ToString() -ne '0.3.3.0'){throw "Version inattendue"}
+if([Reflection.AssemblyName]::GetAssemblyName($assembly).Version.ToString() -ne '0.3.4.0'){throw "Version inattendue"}
+$page=Get-Content (Join-Path $root 'web/index.html') -Raw
+$raw=[IO.File]::ReadAllBytes($assembly)
+foreach($data in $page,[Text.Encoding]::UTF8.GetString($raw),[Text.Encoding]::Unicode.GetString($raw),[Text.Encoding]::Unicode.GetString($raw,1,$raw.Length-1)){
+    if($data -match 'fr\.mcskys\.madictee\.chat|NativeMessagingHosts|ChatProtocol|ChatHost|ChatLink|VoiceKeyboard|NativeBench|composer_unavailable'){
+        throw 'Dépendance de destination inattendue'
+    }
+}
+if(!$page.Contains('md003d.destination')){throw 'Sélecteur de destination absent'}
 $stream=[IO.File]::OpenRead($assembly)
 try{
     $pe=[System.Reflection.PortableExecutable.PEReader]::new($stream)
@@ -20,7 +28,7 @@ try{
     }
     $methods=foreach($handle in $md.MethodDefinitions){$md.GetString($md.GetMethodDefinition($handle).Name)}
     if('SendInput' -notin $methods -or 'Relay' -in $methods){throw "Méthode inattendue"}
-    'Version 0.3.3, clavier et deux moteurs présents. Aucun type de liaison de destination.'
+    'Version 0.3.4, clavier et deux moteurs présents. Aucun type de liaison de destination.'
 }finally{
     if($pe){$pe.Dispose()}
     $stream.Dispose()

@@ -1,0 +1,8 @@
+cible,strategie,cas,n,unites,verdict,exact,curseur,voisin,presse_papiers,suivante,annulations,ecart_debut,ecart_fin,premiere_ms,stable_ms,verdict_ms,evenements
+note,default,ville,1,8,verified,True,True,True,True,True,1,-1,-1,28,107,480,16
+note,default,alias,1,22,mismatch,False,True,True,True,False,1,21,34,39,189,827,44
+note,default,initiale,1,6,verified,True,True,True,True,True,1,-1,-1,27,69,452,12
+note,default,montagnes,1,50,mismatch,False,False,True,True,False,23,18,76,67,713,905,100
+note,default,unicode,1,69,mismatch,False,True,True,True,False,1,32,81,84,384,910,138
+note,default,compose,1,35,mismatch,False,True,True,True,False,1,19,47,55,160,844,70
+note,default,long,1,935,mismatch,False,False,True,True,False,1,18,961,799,5473,1715,1870

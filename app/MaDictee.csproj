@@ -1,35 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.3.2</Version>
+    <Version>0.3.4</Version>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(NativeBench)' == 'true'">
-    <DefineConstants>$(DefineConstants);NATIVE_BENCH</DefineConstants>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(NativeBench)' == 'true'">
-    <Compile Include="../tests/NativeScene.cs" Link="NativeScene.cs" />
-  </ItemGroup>
-  <PropertyGroup Condition="'$(VoiceKeyboard)' == 'true'">
-    <Version>0.3.3</Version>
-    <DefineConstants>$(DefineConstants);VOICE_KEYBOARD</DefineConstants>
-  </PropertyGroup>
-  <ItemGroup Condition="'$(VoiceKeyboard)' == 'true'">
-    <Compile Remove="ChatHost.cs;ChatLink.cs;Direct.cs;NativeField.cs;WebTarget.cs" />
+  <ItemGroup>
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WPF" />
     <InternalsVisibleTo Include="Clavier" />
   </ItemGroup>
-  <ItemGroup Condition="'$(VoiceKeyboard)' != 'true'">
-    <Compile Remove="Keyboard*.cs" />
-  </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
-    <Content Condition="'$(VoiceKeyboard)' != 'true'" Include="chat\*.js;chat\manifest.json" CopyToOutputDirectory="PreserveNewest" />
-    <Content Condition="'$(VoiceKeyboard)' != 'true'" Include="cursor\browser.cjs;cursor\champs.html;cursor\package.json" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="companion.html;companion.js" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <PackageReference Include="NAudio.WinMM" Version="2.2.1" />

@@ -76,7 +76,6 @@ function showDiagnostic(){
     host(['return']);
   };
   get('Back').onclick=()=>{forget();page('Home');get('Report').focus()};
-  get('Extension').onclick=()=>host(['extension']);
   get('Folder').onclick=()=>host(['folder']);
   get('Read').onclick=()=>host(['journal']);
   get('Report').onclick=()=>host(['freeze',scene()]);
@@ -134,32 +133,12 @@ function showDiagnostic(){
       if(d.kind==='status')return;
       bench=d.bench;
       if(realVoice()&&d.destination){
-        const {enabled,examined,connected,registration}=d.destination;
-        if(d.destination.keyboard){
+        const {enabled,examined}=d.destination;
           get('Where').hidden=false;
           get('Route').textContent=enabled?'Au curseur · clavier Unicode Windows':'Ma Dictée · document interne';
           get('Link').textContent=enabled?(examined==='none'?'Place le curseur dans un champ éditable.':
             examined==='editable'?'Dernier départ dans un champ éditable. Vérifie le résultat dans la cible.':
             'Dernier champ refusé. Vérifie le focus et les droits de saisie.'):'Choisis Au curseur pour écrire ailleurs.';
-          get('Guide').hidden=true;
-        }else{
-        const routes={
-          chat:'ChatGPT · message actif · édition du brouillon',
-          click:'ChatGPT · clique dans le message',
-          chrome:connected?'Chrome · champ non reconnu. Clique dans le message ChatGPT.':
-            'Chrome · reviens dans ton message ChatGPT.',
-          textotheque:'Textothèque · corps du document non identifié. Utilise la copie volontaire.',
-          notepad:'Bloc-notes · texte · remplacement de la sélection',
-          edit:'Champ Windows · remplacement de la sélection',
-          web:'Chrome dédié · champ du banc · édition locale'
-        };
-        get('Where').hidden=false;
-        get('Route').textContent=enabled?'Dernière cible · '+(routes[examined]||'Champ non reconnu. Place le curseur dans un message.'):'Ma Dictée · document interne. Choisis Au curseur pour écrire ailleurs.';
-        const status={verified:'Déclaration Windows vérifiée',conflict:'Autre déclaration préservée',
-          mismatch:'Déclaration Windows non confirmée à la relecture',failed:'Déclaration Windows inaccessible',missing:'Exécutable introuvable'};
-        get('Link').textContent=[status[registration],'Extension ChatGPT '+(connected?'reliée':'sans réponse'),'aucun envoi du message'].filter(Boolean).join(' · ');
-        get('Guide').hidden=connected||!enabled||registration!=='verified';
-        }
       }
       const views={'floating-slim':'Capsule flottante','floating-mini':'Mini flottant',studio:'Studio',mini:'Mini',slim:'Capsule'};
       get('Meta').textContent='Ma Dictée '+d.version+' · '+views[d.view]+' · '+d.environment;

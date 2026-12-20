@@ -58,6 +58,15 @@ internal static class Keyboard
         }
         return batch;
     }
+    internal static Input[][] Batches(string text,int width){
+        var at=System.Globalization.StringInfo.ParseCombiningCharacters(text);
+        var parts=new List<Input[]>();
+        for(int i=0;i<at.Length;i+=width){
+            var end=i+width<at.Length?at[i+width]:text.Length;
+            parts.Add(Prepare(text[at[i]..end])!);
+        }
+        return parts.ToArray();
+    }
     internal static bool Escape()=>GetAsyncKeyState(27)<0;
     internal static bool Modifiers()=>GetAsyncKeyState(16)<0||GetAsyncKeyState(17)<0||
         GetAsyncKeyState(18)<0||GetAsyncKeyState(91)<0||GetAsyncKeyState(92)<0;
@@ -171,7 +180,11 @@ internal static class Keyboard
         if(Current()!=initial.Focus)return "unknown";
         var now=Read(initial.Focus,fragment.Length+20);
         if(now.Id!=initial.Id||now.Area is not {} b)return "unknown";
-        if(b.Selected||!b.Left.EndsWith(a.Left+fragment,StringComparison.Ordinal)||b.Right!=a.Right)return "mismatch";
+        if(b==a&&!b.Left.EndsWith(a.Left+fragment,StringComparison.Ordinal))return "pending";
+        if(b.Selected||b.Right!=a.Right)return "mismatch";
+        var expected=a.Left+fragment;
+        if(!b.Left.EndsWith(expected,StringComparison.Ordinal))
+            return expected.StartsWith(b.Left,StringComparison.Ordinal)?"pending":"mismatch";
         return "verified";
     }
 }

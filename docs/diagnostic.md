@@ -134,41 +134,10 @@ La file est distincte du journal, sous `Queue\<environnement>\loopback-<port>\qu
 
 Délai HTTP de 2 s, quatre tentatives automatiques au maximum, intervalles de 3, 9 et 27 s à partir du début de chaque essai. Les 4xx sauf 408 et 429 arrêtent les essais. Les autres échecs, les délais et les reçus incohérents sont réessayés. Réessayer réarme explicitement le cycle avec le même UUID. La relance reprend le même échéancier. Le banc local sans authentification est réservé au poste de test isolé. Pas de proxy, de redirection, d’appel My Tickets ni de reprise de cette file par un autre canal.
 
-### Au curseur · 0.3.0
+## Clavier vocal · 0.3.4
 
-Le raccourci MD-003 utilise `%LOCALAPPDATA%\MaDictee\MD-003\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D et le menu du flottant donnent accès au diagnostic. « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. Le commentaire et la prévisualisation restent sous contrôle humain. My Tickets reste déconnecté.
+Le raccourci de recette écrit sous `%LOCALAPPDATA%\MaDictee\MD-003d\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D dans Studio ou le menu du flottant ouvre « Où va ma dictée ? ». « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. My Tickets reste déconnecté.
 
-Une prise conserve son UUID pendant les changements de format. Les faits `gesture` (hold ou switch), `destination`, `target` (notepad, edit ou web), `engine`, `used`, `archive`, `method` et `readback` précisent le trajet. `replace_selection` désigne le message Windows adressé au contrôle identifié et `dom` l’action dans le contexte isolé du Chrome dédié. Les durées sont cumulées depuis la demande. Une demande acceptée reste une étape intermédiaire.
+Dans la même opération, suivre `trigger`, `engine`, `destination`, puis en externe `strategy/grapheme`, `method/unicode`, le contrôle du champ, `archive/verified`, la stabilité, les événements acceptés et la progression en unités UTF-16. Les événements acceptés ne prouvent pas l’insertion. Consulter `readback` et la fin. Un refus avant écoute ne crée aucune prise. En cas d’écart, relire la destination avant toute copie volontaire. Une interruption peut précéder le bilan des lots.
 
-| Dernière observation | Interprétation |
-|---|---|
-| archive / failed avant action | La sauvegarde n’est pas attestée. Envoi suspendu. |
-| readback / lost | Cible invalidée avant l’action. Aucun renvoi. |
-| readback / unknown | L’action a été demandée. Contrôler le champ avant toute copie. |
-| readback / mismatch | L’effet observé diffère du résultat attendu. |
-| readback / verified | Le contrôle ciblé a été relu. Voir aussi la fin de prise pour la protection locale. |
-
-Les faits techniques ne transportent ni titre, ni PID ou identifiant de fenêtre, ni emplacement du document, ni extrait du champ ou de la dictée. La transcription finale externe est dans l’historique local des prises, distinct des journaux. [Exemple d’écart reproduit](../reports/MD-003/incident.md).
-
-## MD-003a · Où va ma dictée ?
-
-Depuis le flottant ou Ctrl+D dans Studio, la dernière cible examinée reste visible quand le diagnostic prend le focus. L’état de l’extension ChatGPT est indépendant du moteur vocal. En recette, les traces sont dans `%LOCALAPPDATA%\MaDictee\MD-003a\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`.
-
-Pour une même opération éphémère, repérer `target/chat`, puis `target/verified`, `archive/verified`, `method/composer` et `readback`. Le refus `composer_unavailable` invite à cliquer dans le message. Après `lost`, retrouver la prise dans l’historique. Après `unknown` ou `mismatch`, contrôler le brouillon avant toute copie. La reconnexion ne relance rien. Aucune conversation ni donnée de navigation dans ces faits. [Deux pannes discrètes reproduites](../reports/MD-003a/incident.md).
-
-## MD-003b · Liaison automatique
-
-Pour cette version, la recette écrit sous `%LOCALAPPDATA%\MaDictee\MD-003b\Logs`. Les traces ordinaires restent sous `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ouvrir le diagnostic avec Ctrl+D ou les points du flottant.
-
-| Événement | Ce qu’il établit |
-|---|---|
-| registration / verified | Manifeste et déclaration du compte relus. |
-| registration / conflict ou mismatch | Autre déclaration ou relecture incohérente. Garder la dictée interne. |
-| relay / verified | Échange aller-retour réussi. Aucune autorisation de dictée implicite. |
-| relay / disconnected | Session perdue. Aucune ancienne prise ne peut être rejouée. |
-| take / relay / pending | Préparation en cours, micro encore fermé. |
-| take / target / verified | Champ et point d’insertion confirmés pour ce geste. |
-| take / readback / verified | Effet attendu relu après stabilisation. |
-| registration / removed ou kept | Clé retirée ou retrait non confirmé. Ne pas modifier le registre à la main. |
-
-« Sans réponse » ne permet pas de déduire qu’une extension est absente. Revenir au champ du message, puis consulter **Premier usage dans ChatGPT** si nécessaire. [Cas de relecture contradictoire](../reports/MD-003b/incident.md).
+L’historique des prises contient la dictée, les traces techniques n’en contiennent pas. Ne joindre aucun journal brut. [Exemple expurgé](../reports/MD-003d/incident.md) · [Guide de recette](../app/Moteurs.md)

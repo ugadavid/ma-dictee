@@ -66,13 +66,6 @@ internal sealed partial class Studio
         {
             case ["return"]: ReturnToView(); break;
             case ["forget"]: snapshot=null; break;
-#if !VOICE_KEYBOARD
-            case ["extension"] when voice!=null:
-                try{Process.Start(new ProcessStartInfo(ChatHost.Extension){UseShellExecute=true})?.Dispose();}
-                catch(Exception ex) when(ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
-                {Notice("Dossier de l’extension inaccessible.");}
-                break;
-#endif
             case ["folder"]:
                 try
                 {

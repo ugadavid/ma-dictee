@@ -13,6 +13,7 @@ internal sealed class TargetWatch : IDisposable
     readonly List<nint> hooks=[];
     readonly Notify callback;
     readonly System.Windows.Forms.Timer pulse=new(){Interval=45};
+    internal bool Delivering;
     internal TargetWatch(Focus focus,Action<string> lost){
         callback=(_,ev,h,obj,_,_,_)=>{
             if(hooks.Count==0)return;
@@ -20,6 +21,7 @@ internal sealed class TargetWatch : IDisposable
             if(ev==0x8005){lost("focus");return;}
             if(h!=focus.Field&&h!=focus.Root)return;
             if(ev==0x8001&&obj==0)lost("destroyed");
+            if(Delivering)return; // la frappe déplace elle-même la sélection, contrôlée par relecture
             if(ev==0x800b&&obj==-8)lost("caret");
             if(ev is >=0x8006 and <=0x8009 or 0x800e or 0x8014)lost("revision");
         };
@@ -41,7 +43,9 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
     Guid active;
     TargetWatch? watch;
     Target? target;
-    bool writing,disposed,changed;
+    bool writing,disposed,changed,started;
+    // Le banc peut réduire le nombre de points de contrôle pour la comparaison.
+    internal int SizeForTest=1;
     string examined="none";
     internal bool Enabled {get;private set;}
     internal event Action? Disarmed;
@@ -62,17 +66,18 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         active=Guid.Empty;
         target=null;
         watch?.Dispose();watch=null;
-        writing=changed=false;
+        writing=changed=started=false;
     }
     internal void Interrupt(){
         if(!Busy)return;
         var id=active;
         Lost("interrupted");
-        if(writing)reply(new{kind="effect",id,result="interrupted"});
+        if(writing)reply(new{kind="effect",id,result=started?"partial":"cancelled"});
         else if(target==null)reply(new{kind="aim",id,ok=false,reason="changed"});
         Forget();
     }
     internal void Reset(){Interrupt();Disarmed?.Invoke();examined="none";}
+    internal void Stop(Guid id){if(active==id)Interrupt();}
     internal void Cancel(Guid id){if(active==id)Forget();}
     static string Edge(string? s,bool left){
         if(string.IsNullOrEmpty(s))return "";
@@ -103,6 +108,8 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
         }
     }
 
+    // Aucun appel à SendInput sur un worker. Une lecture arrivée hors délai
+    // ne peut jamais provoquer d'écriture. Les callbacks gardent l'identité de la prise.
     internal async void Apply(Guid id,string fragment,int erase){
         if(writing||disposed)return;
         if(!Armed(id)||target is not {} shot){
@@ -110,47 +117,79 @@ internal sealed class Direct(Action<object> reply,Diagnostics trace,FloatingPane
             reply(new{kind="effect",id,result="lost"});return;
         }
         writing=true;
-        string result="lost";
-        bool sent=false;
+        var result="lost";
+        int units=0,accepted=0,requests=0;
+        long begin=Environment.TickCount64;
+        bool Valid()=>Armed(id)&&trace.IsTake(id)&&shot.Focus.Root!=Companion();
+        bool Blocked(){
+            if(!Valid()){result=started?"partial":"lost";return true;}
+            if(Escape()||Held()||Environment.TickCount64-begin>120000){
+                result=started?"partial":Escape()?"cancelled":Held()?"modifiers":"timeout";
+                return true;
+            }
+            return false;
+        }
+        async Task<string> ReadEffect(int length){
+            return await Task.Run(()=>Verify(shot,fragment[..length])).WaitAsync(TimeSpan.FromMilliseconds(1500));
+        }
         try{
-            if(erase!=0||Prepare(fragment) is not {} batch){result="unsupported";return;}
-            long start=Environment.TickCount64;
-            while(Held()&&active==id){
+            if(erase!=0||Prepare(fragment)==null){result="unsupported";return;}
+            var batches=Batches(fragment,SizeForTest);
+            if(shot.Area==null&&batches.Length>1){result="unconfirmed";return;}
+            while(active==id&&Held()){
                 if(Escape()){result="cancelled";return;}
-                if(Environment.TickCount64-start>=900){result="modifiers";return;}
+                if(Environment.TickCount64-begin>=900){result="modifiers";return;}
                 await Task.Delay(20);
             }
-            if(!Armed(id))return;
-            bool same=await Task.Run(()=>shot.Same(Read(shot.Focus))).WaitAsync(TimeSpan.FromMilliseconds(1200));
-            if(!same||active!=id)return;
-            await Task.Yield(); // traiter les événements Windows déjà en file
-            if(Held()){result="modifiers";return;}
-            if(Escape()){result="cancelled";return;}
-            if(!Armed(id)||!trace.IsTake(id)||shot.Focus.Root==Companion())return;
+            if(Blocked())return;
+            if(!await Task.Run(()=>shot.Same(Read(shot.Focus))).WaitAsync(TimeSpan.FromMilliseconds(1500)))return;
+            await Task.Yield();
+            if(Blocked())return;
             trace.Record(id,"stability","verified");
-            if(!Armed(id))return;
-            if(Held()){result="modifiers";return;}
-            sent=true;
-            var count=Transmit(batch);
-            watch?.Dispose();watch=null;
-            trace.Record(id,"dispatch",$"accepted_{count}_of_{batch.Length}");
-            if(count==0){result="zero";return;}
-            if(count!=batch.Length){result="partial";return;}
-            result="unknown";
-            // L'acceptation n'est pas une preuve. Deux lectures espacées permettent
-            // notamment de détecter une réécriture différée du contrôle.
-            await Task.Delay(130);
-            if(active!=id)return;
-            var first=await Task.Run(()=>Verify(shot,fragment)).WaitAsync(TimeSpan.FromMilliseconds(900));
-            await Task.Delay(first=="mismatch"?620:270);
-            if(active!=id)return;
-            result=await Task.Run(()=>Verify(shot,fragment)).WaitAsync(TimeSpan.FromMilliseconds(1200));
-            if(Current()!=shot.Focus||changed)result="unknown";
+            foreach(var batch in batches){
+                if(Blocked())return;
+                watch!.Delivering=true;
+                started=true;
+                requests+=batch.Length;
+                var count=Transmit(batch);
+                accepted+=(int)count;
+                if(count!=batch.Length){
+                    result=accepted==0?"zero":"partial";
+                    return;
+                }
+                units+=batch.Length/2;
+                if(SizeForTest>1)await Task.Delay(12);
+                else if(batch.Length>2)await Task.Delay(35); // un graphème peut arriver en plusieurs messages Windows
+                // Attendre uniquement un état encore identique au préfixe précédent.
+                // Une divergence réelle coupe la suite. Aucun lot n'est rejoué.
+                var since=Environment.TickCount64;
+                do{
+                    if(Blocked())return;
+                    result=await ReadEffect(units);
+                    if(result!="pending")break;
+                    if(Environment.TickCount64-since>850){result="mismatch";break;}
+                    await Task.Delay(15);
+                }while(true);
+                if(Blocked())return;
+                if(result!="verified"){
+                    if(units!=fragment.Length&&result!="mismatch")result="partial";
+                    return;
+                }
+            }
+            // Laisser passer les corrections asynchrones de l'éditeur.
+            await Task.Delay(320);
+            if(Blocked())return;
+            result=await ReadEffect(units);
+            if(result=="pending")result="mismatch";
+            if(result=="mismatch"&&active==id)trace.Record(id,"stability","rewritten");
+            if(!Valid())result="unknown";
         }catch(Exception e) when(e is not OutOfMemoryException){
-            result=sent?"unknown":"unconfirmed";
+            result=!started?"unconfirmed":units<fragment.Length?"partial":"unknown";
         }finally{
             if(active==id){
-                trace.Record(id,sent?"readback":"before_dispatch",result);
+                if(started)trace.Record(id,"dispatch",$"accepted_{accepted}_of_{requests}");
+                trace.Record(id,"progress",$"units_{units}_of_{fragment.Length}");
+                trace.Record(id,started?"readback":"before_dispatch",result);
                 Forget();
                 reply(new{kind="effect",id,result});
             }

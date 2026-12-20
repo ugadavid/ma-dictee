@@ -38,12 +38,8 @@ internal sealed partial class Studio : Form
         pulse.Start();
         Companion=new(Reply,Trace);
         CursorTarget=new(Reply,Trace,Panel);
-#if VOICE_KEYBOARD
         CursorTarget.Companion=()=>Companion.Handle;
         CursorTarget.Disarmed+=CancelCapture;
-#else
-        CursorTarget.Disarmed+=()=>{CancelCapture();ReleaseShortcut();};
-#endif
         if(speech!=null){
             voice=new(speech,Trace,Reply);
             chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort,state=>Companion.Update(state));
@@ -68,12 +64,12 @@ internal sealed partial class Studio : Form
         };
     }
 
-    private void LaunchChrome(string url)
-    {
-        string? browser=new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,
+    static string? Browser()=>new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,
             Environment.SpecialFolder.LocalApplicationData}.Select(folder=>
             Path.Join(Environment.GetFolderPath(folder),"Google","Chrome","Application","chrome.exe")).FirstOrDefault(File.Exists);
-        if(browser==null)throw new FileNotFoundException();
+    private void LaunchChrome(string url)
+    {
+        string browser=Browser()??throw new FileNotFoundException();
         var start=new System.Diagnostics.ProcessStartInfo(browser){
             UseShellExecute=false,WindowStyle=System.Diagnostics.ProcessWindowStyle.Normal
         };
@@ -88,9 +84,6 @@ internal sealed partial class Studio : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
-#if !VOICE_KEYBOARD
-        if(chrome!=null)CursorTarget.Listen();
-#endif
         var start = Trace.Start("startup");
         try
         {
@@ -135,7 +128,7 @@ internal sealed partial class Studio : Form
                     ready = await View.ExecuteScriptAsync("typeof prepareClose==='function' && miniReady && !!editor && !!mMic")=="true";
                     Trace.Record(start,"finish",ready?"interactive":"mismatch",critical:!ready);
                     if(ready&&chrome!=null){
-                        Reply(new{kind="engines"});
+                        Reply(new{kind="engines",chromeAvailable=Browser()!=null});
                     }
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
@@ -143,9 +136,6 @@ internal sealed partial class Studio : Form
                 if (!ready && !IsDisposed) CannotStart();
             };
             Trace.Record(start,"page","pending");
-#if VOICE_KEYBOARD
-            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.mdKeyboard=true");
-#endif
             await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.mdSpeech='{speechMode}'");
             if(!IsDisposed)core.Navigate(Page);
         }
@@ -223,10 +213,6 @@ internal sealed partial class Studio : Form
                 && ready&&!showing&&chrome!=null&&Guid.TryParseExact(take,"D",out var tid)&&Trace.IsTake(tid)){
                 bool remote=fields[3]=="chrome";
                 if(fields[2]=="start"){
-#if !VOICE_KEYBOARD
-                    Trace.Record(tid,"engine",fields[3]);
-                    Trace.Record(tid,"destination",CursorTarget.Enabled?"external":"internal");
-#endif
                     if(CursorTarget.Enabled&&!CursorTarget.Armed(tid)){
                         Trace.Record(tid,"before_capture","refused",cause:"target_changed");
                         Reply(new{kind="voice",id=tid,state="error",cause="target"});return;

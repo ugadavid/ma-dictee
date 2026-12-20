@@ -4,7 +4,7 @@ using System.Text.Json;
 
 internal static partial class Program
 {
-    static readonly string[] DualPhases=["compare-a","units","remote","remote-again","remote-deny","remote-read","remote-local","remote-keys","chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
+    static readonly string[] DualPhases=["units","remote","remote-again","remote-deny","remote-read","remote-local","remote-keys","chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
     static int RunDual(string[] phases)
     {
         int failed=0;
@@ -111,25 +111,6 @@ internal static partial class Program
 
     static async Task CheckDual(string phase)
     {
-        if(phase=="compare-a"){
-            await Task.Delay(400);
-            Sound("grenoble");
-            await Check("A · Capsule","setFormat('slim');toggleSetting('mode','switch');detach();return !!pip");
-            await Until("pip.innerWidth===375");
-            await Task.Delay(430);
-            await main.View.ExecuteScriptAsync("destination('external')");
-            await Until("externalMode");
-            await Photo("temoin",true);
-            await main.View.ExecuteScriptAsync("mMic.click()");
-            await Until("!!pip.document.querySelector('.engineOptions')");
-            await Photo("refus",true);
-            Require(opened==0,"A · refus sans ouverture");
-            await main.View.ExecuteScriptAsync("pip.document.querySelector('.engineOptions button').click()");
-            await Until("!externalMode");
-            await Say("Grenoble","mMic.click()","mMic.click()");
-            await Check("A · transcription interne","return editor.value==='Grenoble'&&!externalMode");
-            return;
-        }
         Console.WriteLine(phase);
         await Task.Delay(300);
         if(phase=="duo-again"){

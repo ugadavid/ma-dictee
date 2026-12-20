@@ -5,7 +5,7 @@ function sendVoice(action){
 }
 function engineHint(){
   return {
-    off:'Après relâchement',linking:'Connexion…',permission:'Autorise dans Chrome',
+    first:'Activer Chrome',off:'Après relâchement',linking:'Connexion…',permission:'Autorise dans Chrome',
     grant:'Autorisation…',ready:'En direct',denied:'Vérifie l’accès micro',absent:'Micro absent',service:'Service indisponible',site:'Site refusé',missing:'Chrome indisponible',
     unavailable:'Liaison indisponible',disconnected:'Chrome déconnecté',uncertain:'Vérifie le micro'
   }[chromeState];
@@ -42,7 +42,7 @@ function paintEngines(){
 }
 function recallChrome(){
   if(voiceTake)return;
-  if(['disconnected','missing','unavailable'].includes(chromeState))return selectEngine('chrome');
+  if(['first','disconnected','missing','unavailable'].includes(chromeState))return selectEngine('chrome');
   host(['companion']);
 }
 function engineOptions(note,options){
@@ -72,7 +72,7 @@ function selectEngine(next){
   const choose=()=>host(['engine',next]);
   if(next==='chrome'){
     if(chromeState==='ready')return;
-    if(engineName!=='chrome'){
+    if(engineName!=='chrome'||chromeState==='first'){
       return engineOptions('Chrome peut envoyer la voix à distance. Internet peut être requis.',
         [['Annuler'],['Choisir Chrome',choose]]);
     }
@@ -108,7 +108,16 @@ function initEngines(){
   document.querySelector('#settings .scroll').append(recall);
   window.chrome.webview.addEventListener('message',({data})=>{
     if(data?.kind==='engines'){
-      try{if(localStorage.getItem('md002a.engine')==='chrome')host(['engine','chrome'])}catch{}
+      let saved;
+      try{saved=localStorage.getItem('md002a.engine')}catch{}
+      if(saved==='chrome')host(['engine','chrome']);
+      else if(saved!=='whisper'&&window.mdSpeech==='local'){
+        engineName='chrome';
+        chromeState='first';
+        render();
+        if(!data.chromeAvailable)engineOptions('Chrome absent · utiliser Whisper sur ce PC ?',
+          [['Whisper',()=>selectEngine('whisper')],['Fermer']]);
+      }
     }
     if(data?.kind==='companion'){
       if(data.state==='manual')voiceNote('Fenêtre non vérifiée. Réduis Chrome à la main.');
@@ -124,7 +133,8 @@ function initEngines(){
     catch{voiceNote('Choix non mémorisé.')}
     render();
     if(chromeState==='disconnected')showFeedback('! Connexion interrompue',true);
-    if(['disconnected','denied','missing','unavailable'].includes(chromeState))
+    if(chromeState==='missing')return engineOptions('Chrome indisponible · utiliser Whisper sur ce PC ?',[['Whisper',()=>selectEngine('whisper')],['Fermer']]);
+    if(['disconnected','denied','unavailable'].includes(chromeState))
       voiceNote('Choisis Whisper ou réessaie Chrome.');
     if(chromeState==='uncertain')voiceNote('Arrêt incertain. Ferme Chrome dédié et relance Ma Dictée.');
   });

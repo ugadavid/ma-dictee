@@ -10,7 +10,7 @@ function speechLabel(){return window.mdSpeech==='audio'?'Audio de test':'Dictée
 function paintVoice(){
   if(!realVoice())return;
   const state=voiceTake?.state;
-  const label={aiming:'Vérification…',committing:'Relecture…',opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
+  const label={aiming:'Vérification…',committing:'Écriture…',opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
     closing:'Arrêt…',processing:'Transcription…'}[state];
   if(label)byId('status').textContent=miniEl('miniStatus').textContent=label;
   else if(repeatVoice)byId('status').textContent=miniEl('miniStatus').textContent='Reprise prête';
@@ -28,7 +28,7 @@ function paintVoice(){
 function protectGestures(win){
   if(!realVoice())return;
   win.addEventListener('keydown',e=>{
-    if(e.key==='Escape'&&recording&&!win.document.querySelector('dialog[open]')){
+    if(e.key==='Escape'&&(recording||voiceTake?.state==='committing')&&!win.document.querySelector('dialog[open]')){
       e.preventDefault();e.stopImmediatePropagation();cancelVoice();
     }
   },true);
@@ -57,7 +57,8 @@ function voiceBlur(){
 function cancelVoice(){
   if(!realVoice())return;
   repeatVoice=null;
-  if(!voiceTake||voiceTake.state==='committing')return;
+  if(!voiceTake)return;
+  if(voiceTake.state==='committing')return host(['interrupt',voiceTake.op.id]);
   if(voiceTake.state!=='aiming')sendVoice('cancel');
   offerInterrupted();
   finishVoice('cancelled','Prise interrompue.');
@@ -74,17 +75,14 @@ function offerInterrupted(){
 }
 function startVoice(trigger){
   if(voiceTake||unsavedTake||byId('diagnostic').open)return;
-  if(!window.mdKeyboard&&engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
   const op=request('take');
   if(!op)return voiceNote('Micro indisponible.');
-  if(window.mdKeyboard){
     trace(op,'gesture',mode);
     host(['intent',op.id,engineName,trigger==='shortcut'?'shortcut':'button']);
     if(engineName==='chrome'&&chromeState!=='ready'){
       trace(op,'finish','unavailable');
-      return chooseFromMini();
+      return chromeState==='first'?selectEngine('chrome'):chooseFromMini();
     }
-  }
   clearFeedback();
   stop();
   const replace=!externalMode&&repeatVoice&&validVoice()?lastVoice:null;
@@ -95,7 +93,6 @@ function startVoice(trigger){
   byId('clock').textContent='00:00';
   for(const box of [mini,byId('rail')])box.style.setProperty('--level','.09');
   render();
-  if(!window.mdKeyboard)trace(op,'gesture',mode);
   if(externalMode)host(['aim',op.id]);else sendVoice('start');
 }
 function stopVoice(){
@@ -167,7 +164,7 @@ function recoverVoice(words,notice='Texte modifié · dictée à récupérer',ou
 function decideVoice(words){
   const {op,target,session,aliases,replace}=voiceTake;
   if(!words.trim())return finishVoice('silence','Aucune parole détectée.');
-  const blocked=window.mdKeyboard&&voiceTake.external&&/[\p{Cc}\u2028\u2029]/u.test(words);
+  const blocked=voiceTake.external&&/[\p{Cc}\u2028\u2029]/u.test(words);
   const order=blocked?null:voiceOrder(words);
   trace(op,'decision',order?'command':'dictation');
   const phrase=blocked?words:order?'':frenchWords(words.trim(),aliases,target.document.punct==='spoken');
