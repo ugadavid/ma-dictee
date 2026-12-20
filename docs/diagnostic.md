@@ -133,3 +133,19 @@ Hors banc, pas d’adaptateur actif et aucune file distante. Sur le banc, les in
 La file est distincte du journal, sous `Queue\<environnement>\loopback-<port>\queue.json` dans le profil. Remplacement atomique sous verrou. Au plus 16 dossiers non reçus et 8 reçus récents, 4 Mio pour l’état sérialisé. Le commentaire confirmé peut rester en clair dans la file jusqu’au reçu, à la suppression ou à l’expiration. Le corps est retiré après reçu. La limite d’âge est de 48 h à partir de la mise en file, contrôlée uniquement pendant le fonctionnement. Saturation ou échec de mise en file peuvent perdre un automatique. Le formulaire humain reste copiable si l’écriture échoue. La suppression ne rappelle pas une requête déjà partie.
 
 Délai HTTP de 2 s, quatre tentatives automatiques au maximum, intervalles de 3, 9 et 27 s à partir du début de chaque essai. Les 4xx sauf 408 et 429 arrêtent les essais. Les autres échecs, les délais et les reçus incohérents sont réessayés. Réessayer réarme explicitement le cycle avec le même UUID. La relance reprend le même échéancier. Le banc local sans authentification est réservé au poste de test isolé. Pas de proxy, de redirection, d’appel My Tickets ni de reprise de cette file par un autre canal.
+
+### Au curseur · 0.3.0
+
+Le raccourci MD-003 utilise `%LOCALAPPDATA%\MaDictee\MD-003\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D et le menu du flottant donnent accès au diagnostic. « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. Le commentaire et la prévisualisation restent sous contrôle humain. My Tickets reste déconnecté.
+
+Une prise conserve son UUID pendant les changements de format. Les faits `gesture` (hold ou switch), `destination`, `target` (notepad, edit ou web), `engine`, `used`, `archive`, `method` et `readback` précisent le trajet. `replace_selection` désigne le message Windows adressé au contrôle identifié et `dom` l’action dans le contexte isolé du Chrome dédié. Les durées sont cumulées depuis la demande. Une demande acceptée reste une étape intermédiaire.
+
+| Dernière observation | Interprétation |
+|---|---|
+| archive / failed avant action | La sauvegarde n’est pas attestée. Envoi suspendu. |
+| readback / lost | Cible invalidée avant l’action. Aucun renvoi. |
+| readback / unknown | L’action a été demandée. Contrôler le champ avant toute copie. |
+| readback / mismatch | L’effet observé diffère du résultat attendu. |
+| readback / verified | Le contrôle ciblé a été relu. Voir aussi la fin de prise pour la protection locale. |
+
+Les faits techniques ne transportent ni titre, ni PID ou identifiant de fenêtre, ni emplacement du document, ni extrait du champ ou de la dictée. La transcription finale externe est dans l’historique local des prises, distinct des journaux. [Exemple d’écart reproduit](../reports/MD-003/incident.md).

@@ -51,7 +51,7 @@ internal static partial class Program
         public void Dispose(){}
     }
     static SpeechSource Fixture(string phase)=>new(()=>new Input(),()=>phase switch {
-        "audio" or "audio-orders" or "local-view" or "chrome-live" or "chrome-reading" or "duo" or "remote-local"=>new LocalWhisper(Path.Join("..","models")),
+        "audio" or "audio-orders" or "local-view" or "chrome-live" or "chrome-reading" or "duo" or "remote-local" or "direct" or "liveweb"=>new LocalWhisper(Path.Join("..","models")),
         "missing"=>new LocalWhisper("inexistant"),
         _=>new Controlled()
     },phase!="local-view");
@@ -222,7 +222,7 @@ internal static partial class Program
         await Say("");
         await Check("Longue avec pauses","return editor.value.includes('derrière les montagnes.')&&editor.value.endsWith('du piano pour ses amis.')&&listItems(takePrefix).length===3");
         foreach(var (name,input,pos,wanted) in new[]{
-            ("dernier","Les sommets enneigés",20,"Les sommets "),
+            ("dernier","Les sommets enneigés",20,"Les sommets"),
             ("ligne","Un\nDeux\nTrois",6,"Un\nTrois"),
             ("phrase","Un. Deux. Trois.",6,"Un. Trois.")
         }){
@@ -301,10 +301,10 @@ internal static partial class Program
               ['Stop, je réfléchis','Stop efface ligne demain','Il dit stop','Stop et fasse le mot'].every(x=>!voiceOrder(x))
             """);
         foreach(var (input,pos,order,wanted) in new[]{
-            ("Notre rendez-vous",17,"Stop efface mot","Notre "),
+            ("Notre rendez-vous",17,"Stop efface mot","Notre"),
             ("Un. Deux. Trois.",6,"Stop efface phrase","Un. Trois."),
             ("Un\nDeux\nTrois",6,"Stop efface ligne","Un\nTrois"),
-            ("Un bel été",10,"Stop et face mot","Un bel "),
+            ("Un bel été",10,"Stop et face mot","Un bel"),
             ("La ligne unique",4,"Stop efface ligne","La ligne unique")
         }){
             await Check("Cible",$"seed({JsonSerializer.Serialize(input)},{pos});return true");

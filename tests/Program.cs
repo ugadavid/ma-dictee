@@ -20,6 +20,22 @@ internal static partial class Program
         string[] diagnostic = ["studio-restart","reopen","mini-restart","reopen","floating","reopen",
             "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
+        if(args is ["--restart003"]){
+            var id=Guid.NewGuid().ToString();
+            var stdout=Console.Out;
+            var stderr=Console.Error;
+            try{if(Main(["edges003",id])!=0)return 1;}
+            finally{Console.SetOut(stdout);Console.SetError(stderr);}
+            Thread.Sleep(900);
+            return TestDesktop.Run("again003",id,Output);
+        }
+        if(args is ["--witness"])return RunWitness();
+        if(args is ["--units"])return RunDual(["units"]);
+        if(args is ["--direct" or "--guard" or "--web" or "--liveweb" or "--edges003" or "--code"])return Main([args[0][2..],Guid.NewGuid().ToString()]);
+        if(args is ["--probe003"]){
+            try{Note.Fixed().GetAwaiter().GetResult();return 0;}
+            catch(Exception e){Console.WriteLine(e.Message);return 1;}
+        }
         if(args is ["--sonde"])return TestDesktop.Run("probe",Guid.NewGuid().ToString(),Output);
         if(args is ["--md002b"])return RunDual(["remote","remote-again","remote-deny","remote-read","remote-local","remote-keys"]);
         if(args is ["--remote"])return RunDual(["remote","remote-again","remote-deny"]);
@@ -47,7 +63,7 @@ internal static partial class Program
             return failed == 0 ? 0 : 1;
         }
         if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
-            !(args[0] is "probe" or "companion" || DualPhases.Contains(args[0]) || original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
+            !(args[0] is "probe" or "companion" or "direct" or "guard" or "web" or "liveweb" or "edges003" or "code" or "again003" || DualPhases.Contains(args[0]) || original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
               TakePhases.Contains(args[0]) || SpeechPhases.Contains(args[0]) || EdgePhases.Contains(args[0]))) return 2;
         using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
         Console.SetOut(log);
@@ -62,7 +78,9 @@ internal static partial class Program
             File.WriteAllText(Path.Join(profile,"Logs"),"");
         }
         using var receiver=args[0] is "manual" or "privacy-take"?new Receiver(Path.Join(profile,"receipts")):null;
-        main = args[0] is "remote" or "remote-again" or "remote-deny"?
+        main = args[0] is "direct" or "guard" or "web" or "liveweb" or "edges003" or "code" or "again003"?
+            new Studio(profile,speech:Fixture(args[0]),chromePort:48935,configureTestBrowser:start=>SyntheticBrowser(start,"direct")):
+            args[0] is "remote" or "remote-again" or "remote-deny"?
             new Studio(profile,speech:Fixture("remote"),chromePort:48933,configureTestBrowser:start=>SyntheticBrowser(start,args[0])):
             args[0].StartsWith("chrome-")?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:LaunchTest,chromePort:48930):
             args[0]=="companion"?new Studio(profile,speech:Fixture("local-view"),chromePort:48932):
@@ -89,6 +107,7 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if(args[0] is "direct" or "guard" or "web" or "liveweb" or "edges003" or "code" or "again003")await TestDirect(args[0]);
                 else if(args[0].StartsWith("remote"))await Remote(args[0]);
                 else if (args[0]=="chrome-live") await Live();
                 else if (args[0]=="companion")await LaunchOnly();

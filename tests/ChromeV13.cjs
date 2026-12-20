@@ -1,8 +1,8 @@
 // Exécuter depuis la racine, uniquement avec les sons produits par Voix.ps1.
-const { chromium }=require('../obj/MD002b/browser/node_modules/playwright-core');
+const { chromium }=require('../obj/MD003/browser/node_modules/playwright-core');
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const origin='http://127.0.0.1:48927';
-const wav=path.resolve('obj/MD002b/samples/grenoble.wav');
+const wav=path.resolve('obj/MD003/samples/grenoble.wav');
 const server=http.createServer((req,res)=>{
   if(req.method!=='GET'||req.url!=='/v13'||req.headers.host!=='127.0.0.1:48927')return res.writeHead(404).end();
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
@@ -11,7 +11,7 @@ const server=http.createServer((req,res)=>{
 async function run(){
   fs.accessSync(wav);
   await new Promise(resolve=>server.listen(48927,'127.0.0.1',resolve));
-  const context=await chromium.launchPersistentContext(fs.mkdtempSync('obj/MD002b/v13-'),{
+  const context=await chromium.launchPersistentContext(fs.mkdtempSync('obj/MD003/v13-'),{
     executablePath:path.join(process.env.ProgramFiles,'Google/Chrome/Application/chrome.exe'),
     headless:!process.argv.includes('--fenetre'),
     args:['--use-fake-device-for-media-stream','--use-file-for-fake-audio-capture='+wav+'%noloop','--no-first-run'],
@@ -25,7 +25,7 @@ async function run(){
       await page.click('#go');
       await page.waitForTimeout(11000);
       console.log(await page.evaluate(()=>steps));
-      await page.screenshot({path:'obj/MD002b/track.png',clip:{x:0,y:0,width:900,height:90}});
+      await page.screenshot({path:'obj/MD003/track.png',clip:{x:0,y:0,width:900,height:90}});
       return;
     }
     const hardware=await page.evaluate(async()=>{
@@ -62,7 +62,7 @@ async function run(){
     console.log(await page.evaluate(()=>({...steps,closed:!active,
       exact:normalizeOrder(transcript.value)==='les montagnes de grenoble sont couvertes de neige',
       nonempty:!!transcript.value})));
-    await page.screenshot({path:'obj/MD002b/v13.png',clip:{x:0,y:0,width:1280,height:500}});
+    await page.screenshot({path:'obj/MD003/v13.png',clip:{x:0,y:0,width:1280,height:500}});
   } finally {await context.close()}
 }
 run().catch(e=>{console.error(e.name,e.message.split('\n')[0]);process.exitCode=1}).finally(()=>server.close());

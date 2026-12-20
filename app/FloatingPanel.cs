@@ -8,7 +8,24 @@ namespace MaDictee;
 internal sealed class FloatingPanel : Form
 {
     internal readonly WebView2 View = new() { Dock = DockStyle.Fill };
-    private bool slim;
+    private bool slim,remote;
+    [System.ComponentModel.DesignerSerializationVisibility(System.ComponentModel.DesignerSerializationVisibility.Hidden)]
+    internal bool Remote
+    {
+        get=>remote;
+        set{
+            remote=value;
+            if(IsHandleCreated)UpdateStyles();
+        }
+    }
+    protected override CreateParams CreateParams{
+        get{var p=base.CreateParams;if(remote)p.ExStyle|=0x08000000;return p;}
+    }
+    protected override bool ShowWithoutActivation=>remote;
+    protected override void WndProc(ref Message m){
+        if(remote&&m.Msg==0x21){m.Result=3;return;} // WM_MOUSEACTIVATE / MA_NOACTIVATE
+        base.WndProc(ref m);
+    }
 
     internal FloatingPanel()
     {
@@ -42,8 +59,7 @@ internal sealed class FloatingPanel : Form
         if (!Visible)
         {
             Show();
-            Activate();
-            View.Focus();
+            if(!remote){Activate();View.Focus();}
         }
     }
 

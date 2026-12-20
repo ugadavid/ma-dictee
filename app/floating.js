@@ -25,7 +25,7 @@ function moveMini(parent) {
 }
 
 function redock() {
-  if (!pip) return;
+  if (!pip || unsavedTake) return;
   cancelVoice();
   const op = request('dock');
   if (recording) endTake();
@@ -70,7 +70,7 @@ function detach() {
   trace(op,'move','pending');
   host(['window',op?.id || '',format]);
   host(['scene',scene()]);
-  mMic.focus({preventScroll:true});
+  if(!externalMode)mMic.focus({preventScroll:true});
   if(!realVoice())flash('Fenêtre détachée');
 }
 

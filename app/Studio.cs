@@ -18,6 +18,7 @@ internal sealed partial class Studio : Form
     private string currentView = "mini";
     private readonly Voice? voice;
     private readonly ChromeVoice? chrome;
+    internal readonly Direct CursorTarget;
     internal readonly CompanionWindow Companion;
     readonly Action<System.Diagnostics.ProcessStartInfo>? configureBrowser;
     private readonly string speechMode;
@@ -36,6 +37,8 @@ internal sealed partial class Studio : Form
         pulse.Tick += (_,_) => { chrome?.Pulse();Trace.Sweep(); RefreshDiagnostic(); };
         pulse.Start();
         Companion=new(Reply,Trace);
+        CursorTarget=new(Reply,Trace,Panel);
+        CursorTarget.Disarmed+=()=>{CancelCapture();ReleaseShortcut();};
         if(speech!=null){
             voice=new(speech,Trace,Reply);
             chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort,state=>Companion.Update(state));
@@ -75,7 +78,7 @@ internal sealed partial class Studio : Form
         System.Diagnostics.Process.Start(start)?.Dispose();
     }
 
-    private void CancelCapture(){voice?.Abort();chrome?.Abort();}
+    private void CancelCapture(){voice?.Abort();chrome?.Abort();CursorTarget.Interrupt();}
 
     protected override async void OnShown(EventArgs e)
     {
@@ -194,6 +197,7 @@ internal sealed partial class Studio : Form
             }
             if (array.EnumerateArray().Any(v=>v.ValueKind!=JsonValueKind.String)) return;
             string[] fields = array.EnumerateArray().Select(v=>v.GetString()!).ToArray();
+            if(ready&&!showing&&!closing&&voice!=null&&HandleDirect(fields))return;
             if (fields[0]!="confirm" && fields.Any(v=>v.Length>128)) return;
             if (fields[0]=="trace") { Trace.Accept(fields); return; }
             if (closing) return;
@@ -207,6 +211,10 @@ internal sealed partial class Studio : Form
                 bool remote=fields[3]=="chrome";
                 if(fields[2]=="start"){
                     Trace.Record(tid,"engine",fields[3]);
+                    Trace.Record(tid,"destination",CursorTarget.Enabled?"external":"internal");
+                    if(CursorTarget.Enabled&&!CursorTarget.Armed(tid)){
+                        Reply(new{kind="voice",id=tid,state="error",cause="target"});return;
+                    }
                     if(remote!=chrome.Enabled||!voice!.Idle||!chrome.Idle){
                         Trace.Record(tid,"finish","refused");
                         Reply(new{kind="voice",id=tid,state="error",cause="busy"});
@@ -290,6 +298,8 @@ internal sealed partial class Studio : Form
         if (disposing && !IsDisposed)
         {
             pulse.Dispose();
+            ReleaseShortcut();
+            CursorTarget.Dispose();
             Companion.Update("off");
             chrome?.Dispose();
             voice?.Dispose();

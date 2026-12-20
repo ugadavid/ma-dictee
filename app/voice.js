@@ -10,7 +10,7 @@ function speechLabel(){return window.mdSpeech==='audio'?'Audio de test':'Dictée
 function paintVoice(){
   if(!realVoice())return;
   const state=voiceTake?.state;
-  const label={opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
+  const label={aiming:'Vérification…',committing:'Relecture…',opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
     closing:'Arrêt…',processing:'Transcription…'}[state];
   if(label)byId('status').textContent=miniEl('miniStatus').textContent=label;
   else if(repeatVoice)byId('status').textContent=miniEl('miniStatus').textContent='Reprise prête';
@@ -57,8 +57,8 @@ function voiceBlur(){
 function cancelVoice(){
   if(!realVoice())return;
   repeatVoice=null;
-  if(!voiceTake)return;
-  sendVoice('cancel');
+  if(!voiceTake||voiceTake.state==='committing')return;
+  if(voiceTake.state!=='aiming')sendVoice('cancel');
   offerInterrupted();
   finishVoice('cancelled','Prise interrompue.');
 }
@@ -66,31 +66,33 @@ function offerInterrupted(){
   const words=voiceTake.preview;
   if(!words)return;
   visibleTimeout(()=>{
-    const offer=()=>recoverVoice(words,'Prise interrompue · aucun ordre exécuté');
+    const offer=()=>recoverVoice(words,'Prise interrompue · aucun ordre exécuté',!!externalMode);
     const diagnostic=byId('diagnostic');
     if(diagnostic.open)diagnostic.addEventListener('close',offer,{once:true});
     else offer();
   },150);
 }
 function startVoice(){
-  if(voiceTake||byId('diagnostic').open)return;
+  if(voiceTake||unsavedTake||byId('diagnostic').open)return;
   if(engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
   const op=request('take');
   if(!op)return voiceNote('Micro indisponible.');
   clearFeedback();
   stop();
-  const replace=repeatVoice&&validVoice()?lastVoice:null;
+  const replace=!externalMode&&repeatVoice&&validVoice()?lastVoice:null;
   repeatVoice=null;
-  voiceTake={op,engine:engineName,state:'opening',target:takeState(),session:current,aliases:readAliases(),replace};
+  voiceTake={op,external:externalMode,engine:engineName,state:externalMode?'aiming':'opening',target:takeState(),session:current,aliases:readAliases(),replace};
   recording=true;
   miniEl('miniToast').hidden=true;
   byId('clock').textContent='00:00';
   for(const box of [mini,byId('rail')])box.style.setProperty('--level','.09');
   render();
-  sendVoice('start');
+  trace(op,'gesture',mode);
+  if(externalMode)host(['aim',op.id]);else sendVoice('start');
 }
 function stopVoice(){
   if(!voiceTake || !recording)return;
+  if(voiceTake.state==='aiming')return finishVoice('cancelled');
   recording=false;
   voiceTake.state='closing';
   render();
@@ -98,7 +100,9 @@ function stopVoice(){
 }
 function finishVoice(result,note,error){
   const {op,target}=voiceTake;
-  if((result==='cancelled'||result==='silence'||result==='failed')&&
+  voiceTake.deadline?.();
+  if(voiceTake.external)host(['forget',op.id]);
+  else if((result==='cancelled'||result==='silence'||result==='failed')&&
       editRevision===target.revision&&editor.value===target.document.text&&editor.value===mEditor.value){
     for(const [field,before] of [[editor,target.studio],[mEditor,target.mini]]){
       field.setSelectionRange(before.start,before.end,before.direction);
@@ -120,22 +124,33 @@ function validVoice(){
     lastVoice.after===editor.value && undoPoint===lastVoice.undo;
 }
 
-function recoverVoice(words,notice='Texte modifié · dictée à récupérer'){
+function recoverVoice(words,notice='Texte modifié · dictée à récupérer',outside=false){
   const owner=pip?.document||document;
   const dialog=owner.createElement('dialog');
   dialog.className='recoverVoice';
   const label=owner.createElement('span');
   label.textContent=notice;
   const copy=owner.createElement('button'),dismiss=owner.createElement('button');
-  copy.textContent='Copier la dictée';
-  dismiss.textContent='Ignorer';
-  dismiss.onclick=()=>dialog.close();
+  copy.textContent=outside?'Copier la prise':'Copier la dictée';
+  dismiss.textContent=unsavedTake?'Réessayer':outside?'Fermer':'Ignorer';
+  dismiss.onclick=()=>{
+    if(unsavedTake){
+      try{
+        storeRow(takePrefix,unsavedTake,100);
+        verifyRow(takePrefix+unsavedTake.id,unsavedTake);
+        unsavedTake=null;
+        showFeedback('Prise sauvegardée');
+      }catch{label.textContent='Secours indisponible · copie la prise';return}
+    }
+    dialog.close();
+  };
   copy.onclick=async()=>{
-    try{await copyText(pip||window,words);dialog.close();voiceNote('Dictée copiée.')}
+    try{await copyText(pip||window,words);if(outside)unsavedTake=null;dialog.close();voiceNote('Dictée copiée.')}
     catch{label.textContent='Copie impossible · réessaie';}
   };
   dialog.oncancel=e=>e.preventDefault();
-  dialog.onclose=()=>dialog.remove();
+  if(externalMode&&pip)host(['recover','show']);
+  dialog.onclose=()=>{dialog.remove();if(externalMode)host(['recover','hide'])};
   dialog.append(label,copy,dismiss);
   owner.body.append(dialog);
   dialog.showModal();
@@ -147,6 +162,7 @@ function decideVoice(words){
   const order=voiceOrder(words);
   trace(op,'decision',order?'command':'dictation');
   const phrase=order?'':frenchWords(words.trim(),aliases,target.document.punct==='spoken');
+  if(voiceTake.external)return resolveExternal(order,phrase);
   const {text,start,end}=target.document;
   if(editRevision!==target.revision||session!==current||editor.value!==text||mEditor.value!==text){
     finishVoice('conflict','Texte modifié. Prise écartée.');
@@ -166,6 +182,7 @@ function decideVoice(words){
     if(order==='annule'){
       plan={start:0,end:text.length,fragment:undoPoint.text,restore:undoPoint};
     }else{
+      if(order==='mot'&&start!==end)return finishVoice('refused','Sélection active. Place le curseur.');
       const [a,b]=voiceRange(text,start,order);
       if(a===b)return finishVoice('refused','Rien à effacer ici.');
       if(order==='ligne'&&!(text.slice(0,a)+text.slice(b)).trim())
@@ -204,6 +221,7 @@ function receiveVoice(data){
     drawPreview();
     return;
   }
+  if(prior==='committing')return;
   if(state==='cancelled'){offerInterrupted();return finishVoice('cancelled','Prise interrompue.')}
   if(state==='autostop'&&recording){
     recording=false;voiceTake.state='closing';render();
@@ -212,6 +230,7 @@ function receiveVoice(data){
   }
   if(state==='error'){
     const message={
+      target:'Cible changée. Micro coupé.',
       model:'Modèle absent ou invalide. Relance Prepare-Models.ps1.',
       absent:'Aucun micro. Branche ou redirige une entrée Windows.',
       denied:voiceTake.engine==='chrome'?'Vérifie les accès du site Chrome et de Windows.':'Autorise le micro pour les applis de bureau dans Windows.',
@@ -236,7 +255,7 @@ function receiveVoice(data){
     if(cause==='denied'||cause==='open')showFeedback('! Vérifie les accès micro',true);
     if(cause==='service')showFeedback('! Service indisponible',true);
     if(cause==='network'||cause==='disconnected')showFeedback('! Connexion interrompue',true);
-    if(data.available)recoverVoice(data.available,'Prise incomplète · aucun ordre exécuté');
+    if(data.available)recoverVoice(data.available,'Prise incomplète · aucun ordre exécuté',!!externalMode);
     return;
   }
   if((state==='meter'&&prior==='listening')||(state==='closing'&&prior==='closing')){

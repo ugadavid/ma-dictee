@@ -4,7 +4,7 @@ using System.Text.Json;
 
 internal static partial class Program
 {
-    static readonly string[] DualPhases=["remote","remote-again","remote-deny","remote-read","remote-local","remote-keys","chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
+    static readonly string[] DualPhases=["units","remote","remote-again","remote-deny","remote-read","remote-local","remote-keys","chrome-live","chrome-views","chrome-reading","duo","duo-again","segments","interruptions","proof"];
     static int RunDual(string[] phases)
     {
         int failed=0;
@@ -130,6 +130,7 @@ internal static partial class Program
             """);
         await SelectChrome();await Connect(phase=="segments");
         switch(phase){
+            case "units":await Units();break;
             case "duo":await BothEngines();break;
             case "segments":await SegmentRules();break;
             case "interruptions":await Breaks();break;

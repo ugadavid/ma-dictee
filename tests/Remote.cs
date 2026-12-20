@@ -11,10 +11,10 @@ internal static partial class Program
         string wav=Path.GetFullPath(phase=="remote-again"?"../samples/dernier.wav":"../samples/lecture.wav");
         if(!File.Exists(wav))throw new FileNotFoundException();
         // Laisser le temps d'attendre « À l'écoute » avant la première consonne.
-        if(phase=="remote-again"){
+        if(phase is "remote-again" or "direct"){
             wav=Path.Join(Output,Guid.NewGuid()+".wav");
             using var writer=new NAudio.Wave.WaveFileWriter(wav,new NAudio.Wave.WaveFormat(16000,16,1));
-            var speech=Clip("dernier");
+            var speech=Clip(phase=="direct"?"ville":"dernier");
             writer.WriteSamples(new float[12800],0,12800);
             writer.WriteSamples(speech,0,speech.Length);
         }
@@ -81,7 +81,7 @@ internal static partial class Program
                 await main.View.ExecuteScriptAsync("setFormat('studio')");
                 await Photo("08-effet");
                 await Check("Ordre vocal reconnu et vérifié","""
-                    return feedback?.text.includes('Dernier mot effacé')&&editor.value===beforeOrder.replace(/50\s*€\s*$/,'')&&
+                    return feedback?.text.includes('Dernier mot effacé')&&editor.value===beforeOrder.replace(/ 12,50\s*€\s*$/,'')&&
                       mEditor.value===editor.value&&listItems(takePrefix).length===1&&listItems(draftPrefix)[0].text===editor.value
                     """);
                 return;
@@ -294,13 +294,13 @@ internal static partial class Program
         await Photo("alias",true);
         await Dictate("Stop, efface le dernier mot");
         var watch=Stopwatch.StartNew();
-        await Check("Effet réel","return editor.value==='Coucou mon GPTouille<'&&feedback.text.includes('Dernier mot effacé')");
+        await Check("Effet réel","return editor.value==='Coucou mon GPTouille'&&feedback.text.includes('Dernier mot effacé')");
         await Photo("efface",true);
         await Until("feedback===null");
         Console.WriteLine($"Retour {watch.ElapsedMilliseconds} ms");
         Require(watch.ElapsedMilliseconds is >=2000 and <=3000,"Durée du retour");
         await Dictate("Stop efface ligne");
-        await Check("Ligne unique","return !feedback&&editor.value==='Coucou mon GPTouille<'");
+        await Check("Ligne unique","return !feedback&&editor.value==='Coucou mon GPTouille'");
         await Dictate("Grenoble");
         await Check("Singulier","return feedback.text==='✓ 1 mot ajouté'");
         await Dictate("Stop reprise");

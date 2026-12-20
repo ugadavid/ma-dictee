@@ -36,6 +36,7 @@ function paintEngines(){
   byId('rail').classList.toggle('streaming',streaming);
   drawPreview();
   paintFeedback();
+  paintDestination();
   byId('recallChrome').hidden=!remote;
   byId('recallChrome').disabled=!!voiceTake;
 }
@@ -127,5 +128,6 @@ function initEngines(){
       voiceNote('Choisis Whisper ou réessaie Chrome.');
     if(chromeState==='uncertain')voiceNote('Arrêt incertain. Ferme Chrome dédié et relance Ma Dictée.');
   });
+  initDestination();
   paintEngines();
 }

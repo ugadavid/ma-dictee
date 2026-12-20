@@ -1,0 +1,22 @@
+[data-voice] #destChip,[data-voice] #destStudio {
+  border-radius:12px;background:color-mix(in srgb,var(--key) 13%,var(--navy));
+  font:600 13px/18px Manrope;color:var(--key);padding:3px 12px;min-height:24px
+}
+[data-voice] #destChip {
+  font-size:12px;line-height:17px;min-height:20px;margin-top:1px;
+  padding:1px 6px;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+[data-voice] #mini.slim #destChip {font-size:11px;min-height:18px}
+[data-voice] #mini #engineChip:hover:enabled,[data-voice] #mini #destChip:hover:enabled,[data-voice] #destChip:hover:enabled,[data-voice] #destStudio:hover:enabled {color:var(--navy);background:var(--key)}
+[data-voice] #mini .meter {grid-template-columns:minmax(0,1fr) auto}
+[data-voice] #mini:not(.slim) #takeCount::before {content:"Prise · "}
+[data-voice] #miniCount:not([data-bad])::before {content:"Document · "}
+[data-voice] #mini .outside {visibility:hidden}
+[data-voice] #mini.slim #miniStatus.outcome {font-size:11px;white-space:normal;line-height:1.04}
+[data-voice] .directSettings {display:grid;gap:8px;margin-top:16px}
+.directSettings button,.directSettings select {background:var(--soft);color:var(--action);padding:8px;border-radius:10px}
+[data-voice] .popped .recoverVoice[open] {gap:4px;padding:4px;line-height:1.2;font-size:13px}
+@media(max-width:720px){
+  [data-voice] #destStudio {position:absolute;left:12px;top:36px;font-size:11px;min-height:18px;padding:0 6px}
+  [data-voice] .brand {padding-bottom:18px}
+}

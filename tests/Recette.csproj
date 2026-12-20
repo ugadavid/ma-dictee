@@ -8,6 +8,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Content Include="Target.cjs" Link="cursor/Target.cjs" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="../app/MaDictee.csproj" />
   </ItemGroup>
 </Project>

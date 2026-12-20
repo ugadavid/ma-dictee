@@ -23,7 +23,7 @@ function makePreview(field){
     box.manual=false;
     back.hidden=true;
     followPreview(box);
-    (field===mEditor?mMic:mic).focus({preventScroll:true});
+    if(!externalMode)(field===mEditor?mMic:mic).focus({preventScroll:true});
   };
   new ResizeObserver(()=>{if(!box.hidden)followPreview(box)}).observe(field);
   return box;
@@ -59,7 +59,7 @@ function drawPreview(){
     (format==='studio'?liveStudio:format==='mini'?liveMini:null):null;
   for(const other of [liveMini,liveStudio])if(other!==box)hidePreview(other);
   if(!box)return;
-  const {text,start,end}=t.target.document;
+  const {text,start,end}=t.external?{text:"",start:0,end:0}:t.target.document;
   const plan=insertionPlan(text,t.replace?.start??start,t.replace?.end??end,t.preview);
   const pos=plan.fragment.indexOf(t.preview);
   const [left,confirmed,pending,caret,right]=box.children;

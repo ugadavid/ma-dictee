@@ -66,7 +66,7 @@ function prepareClose(id){
   cancelVoice();
   protection=id?{id,action:'close',view:scene(),steps:[]}:null;
   try{
-    const ok=!writingTake&&!takeRecovery&&core_prepareClose()&&!takeRecovery;
+    const ok=!unsavedTake&&voiceTake?.state!=='committing'&&!writingTake&&!takeRecovery&&core_prepareClose()&&!takeRecovery;
     trace(protection,'protect',ok?'verified':'refused');
     return id?{ok,steps:protection.steps}:ok;
   }finally{protection=null}

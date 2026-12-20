@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="fr"><meta charset="utf-8"><title>Atelier de saisie · Grenoble</title>
+<style>
+*{box-sizing:border-box}body{max-width:740px;margin:6vh auto;background:#f4f3fc;color:#201d36;font:16px/1.45 system-ui;padding:16px}
+h1{font:36px Georgia} b{color:#593b95} label{display:block;font-weight:600}input,textarea,#rich{display:block;width:100%;margin:7px 0 18px;font:18px/1.5 Georgia;color:inherit;padding:12px;border-radius:10px;border:1px solid #bcb8d3;background:white}
+:focus{outline:2px solid #8259cb}section{display:grid;grid-template-columns:1fr 1fr;gap:16px}button{border:none;background:#312c58;color:white;padding:10px 24px;border-radius:22px;font:inherit}
+</style>
+<b>GRENOBLE · ESSAI LOCAL</b><h1>Le carnet de voyage</h1>
+<p>Page fictive dans Chrome. Utilise uniquement des exemples. Copie tes essais avant de fermer Ma Dictée ou Chrome. Cette fenêtre temporaire ne conserve pas les documents.</p>
+<form onsubmit="event.preventDefault();submits.textContent=Number(submits.textContent)+1">
+<section><label>Départ<input id="first" value="Lyon"></label><label>Arrivée<input id="second" value="Annecy"></label></section>
+<label>Trajet<textarea id="trip" rows="3">Le train pour Lyon part demain.</textarea></label>
+<label>Note avec mise en forme</label><div id="rich" contenteditable="true"><b>Étape</b> à Lyon demain.</div>
+<button type="submit">Envoi fictif</button> <span>Soumissions · <output id="submits">0</output></span>
+</form>
+<section><label>Lecture seule<input id="fixed" readonly value="Isère"></label><label>Champ protégé<input type="password" id="secret" autocomplete="off"></label></section></html>

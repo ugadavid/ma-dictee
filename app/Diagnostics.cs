@@ -34,7 +34,7 @@ internal sealed class Diagnostics : IDisposable
         ["companion"]=("verified",4), ["lifecycle"]=("shutdown",5)
     };
     internal static readonly string[] Steps = ["request","webview","page","write","read","protect",
-        "warning","clipboard","move","simulate","finish","shutdown","dispatch","archive","load","decision","verify"];
+        "warning","clipboard","move","simulate","finish","shutdown","dispatch","archive","load","decision","verify","gesture"];
     internal static readonly string[] Views = ["studio","mini","slim","floating-mini","floating-slim"];
     internal static readonly string[] Frames = ["flushDraft","eraseText","prepareClose","saveSession","restore",
         "resumeDraft","copyText","endTake","beginTake","detach","redock","setFormat","storeRow","archiveTake","listItems"];
@@ -43,7 +43,7 @@ internal sealed class Diagnostics : IDisposable
     internal static readonly string[] Results = ["requested","pending","verified","cleared","kept_copy_available",
         "failed","mismatch","conflict","refused","cancelled","restored","accepted","rendered","inserted",
         "uncaught","rejected","unavailable","unchanged","simulating","short","ready",
-        "silence","command","dictation","applied","armed","stored_partial","mini","slim"];
+        "silence","command","dictation","applied","armed","stored_partial","mini","slim","hold","switch"];
 
     private sealed class Operation(string action, string view, long start)
     {

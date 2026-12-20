@@ -70,6 +70,7 @@ Replace-AlpsText 'await navigator.clipboard.writeText(editor.value)' 'await navi
 foreach ($fn in 'eraseText','prepareClose','restore','beginTake','endTake') {
     Replace-AlpsText "function $fn(" "function core_$fn("
 }
+Replace-AlpsText "(format==='studio'?mic:mMic).focus" "if(!externalMode)(format==='studio'?mic:mMic).focus"
 Replace-AlpsText "function setFormat(next)" "function core_setFormat(next,op)"
 Replace-AlpsText "host(next);" "trace(op,'move','pending');host(['window',op?.id||'',next]);"
 Replace-AlpsText "function flushDraft(keepState=false)" "function core_flushDraft(keepState,op)"
@@ -99,6 +100,6 @@ Replace-AlpsText 'function updateClock(){' 'function updateClock(){if(realVoice(
 Replace-AlpsText "byId('tryTake').hidden=!takes;" "byId('tryTake').hidden=realVoice()||!takes;"
 Replace-AlpsText "miniEl(name).disabled=!editor.value||recording;" "miniEl(name).disabled=!editor.value||recording;paintVoice();"
 Replace-AlpsText 'duration:Math.max(1,Math.round((Date.now()-takeStart)/1000))' 'duration:realVoice()?elapsed:Math.max(1,Math.round((Date.now()-takeStart)/1000))'
-Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/engine.css") + '</style>')
-Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/preview.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
+Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/engine.css") + (Get-Content -Raw "$PSScriptRoot/destination.css") + '</style>')
+Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/preview.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/destination.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline
