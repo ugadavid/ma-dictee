@@ -1,4 +1,4 @@
-// Seul le choix explicite du clavier vocal survit à la session. Jamais la cible.
+// Seul le choix explicite de la destination survit à la session. Jamais la cible.
 function destinationSwitch(){
   const group=document.createElement('span');
   group.className='keyboardRoute';
@@ -57,13 +57,13 @@ function initDestination(){
     switch(d?.kind){
       case 'engines':
         try{
-          if(localStorage.getItem('md003d.destination')==='external')destination('external');
+          if(localStorage.getItem('md003e.destination')==='external')destination('external');
         }catch{voiceNote('Destination non mémorisée.')}
         return;
       case 'destination':
         externalMode=!!d.external;
         if(!d.failed)try{
-          localStorage.setItem('md003d.destination',externalMode?'external':'internal');
+          localStorage.setItem('md003e.destination',externalMode?'external':'internal');
         }catch{voiceNote('Destination non mémorisée.')}
         directKey.value='off';
         note.textContent=externalMode?'':'Active Au curseur pour choisir un raccourci.';
@@ -123,27 +123,27 @@ function resolveExternal(order,phrase){
   }
   const {left,right}=aim;
   fragment=insertionPlan(left+right,left.length,left.length,phrase).fragment;
-  if(fragment.length>4096)return externalEffect(t,'length');
   t.state='committing';
   render();
   t.deadline=visibleTimeout(()=>{
     if(voiceTake===t&&t.state==='committing')externalEffect(t,'timeout');
-  },130000);
-  host(['insert',op.id,fragment,'0']);
+  },9000);
+  host(['insert',op.id,fragment]);
 }
 function externalEffect(t,result){
   const ok=result==='verified',row=t.row;
   let saved=result!=='storage';
   if(row&&saved)try{verifyRow(takePrefix+row.id,row)}catch{saved=false}
   const message=!saved?(ok?'Inséré · secours en panne':'Secours en panne · vérifie la cible'):
-    ok?(t.aim.selection?'Sélection remplacée':'Inséré'):
+    ok?'Inséré':
     ({
-      interrupted:'Arrêt · vérifie la cible',timeout:'Résultat non confirmé',
-      unknown:'Frappe transmise · à vérifier',lost:'Cible changée · prise conservée',
+      interrupted:'Arrêt · vérifie la cible',timeout:'Collage demandé · à vérifier',
+      unknown:'Collage demandé · à vérifier',lost:'Cible changée · prise conservée',
       unsupported:'Caractère non pris en charge',modifiers:'Touche encore enfoncée',
-      length:'Prise trop longue',partial:'Frappe partielle',zero:'Aucun événement accepté',cancelled:'Frappe annulée',
+      copy:'Copie impossible',conflict:'Presse-papiers modifié',
+      partial:'Raccourci incomplet',zero:'Collage non transmis',cancelled:'Collage annulé',
       mismatch:'Résultat différent',unconfirmed:'Cible non confirmée'
-    })[result]||'Frappe refusée';
+    })[result]||'Collage refusé';
   finishVoice(!saved?'stored_partial':ok?(row?'inserted':'applied'):result==='mismatch'?'mismatch':result==='unknown'?'failed':'refused');
   showFeedback(message,!ok||!saved);
   if(row&&(!ok||!saved)){

@@ -100,6 +100,13 @@ Replace-AlpsText 'function updateClock(){' 'function updateClock(){if(realVoice(
 Replace-AlpsText "byId('tryTake').hidden=!takes;" "byId('tryTake').hidden=realVoice()||!takes;"
 Replace-AlpsText "miniEl(name).disabled=!editor.value||recording;" "miniEl(name).disabled=!editor.value||recording;paintVoice();"
 Replace-AlpsText 'duration:Math.max(1,Math.round((Date.now()-takeStart)/1000))' 'duration:realVoice()?elapsed:Math.max(1,Math.round((Date.now()-takeStart)/1000))'
+$pasteHelp="<p><b>Au curseur.</b> Détache la Capsule, clique dans un brouillon vide et dicte librement. À l’arrêt, Ma Dictée copie le texte puis demande un seul collage avec Ctrl+V. Le texte remplace le contenu du presse-papiers et y reste. Vérifie le résultat avant toute copie manuelle.</p>"
+Replace-AlpsText "Bascule ou maintien du micro simulé." "Bascule ou maintien quand le micro a le focus."
+Replace-AlpsText "<p>La maquette simule la dictée par une phrase d’exemple après une seconde de prise et le lecteur par un surlignage silencieux. Le bouton de réglage propose un texte long pour tester le défilement.</p>" $pasteHelp
+Replace-AlpsText "Une prise d’au moins une seconde ajoute une phrase d’exemple." "Dicte en français avec Whisper ou Chrome."
+Replace-AlpsText " Pour une autre application, utilise <b>Copier</b> puis Ctrl + V dans la destination.</p>" ("</p>"+$pasteHelp)
+Replace-AlpsText "Le son reste simulé dans tous les formats." "La lecture reste simulée."
+Replace-AlpsText "Les sessions et les alias de cette maquette" "Les sessions et les alias"
 Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/engine.css") + (Get-Content -Raw "$PSScriptRoot/destination.css") + '</style>')
 Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/preview.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/destination.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline

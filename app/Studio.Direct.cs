@@ -67,19 +67,19 @@ internal sealed partial class Studio
         if(fields is ["forget",_]){CursorTarget.Cancel(id);return true;}
         if(!Trace.IsTake(id))return false;
         if(fields is ["intent",_,"whisper" or "chrome","shortcut" or "button"]){
-            if(CursorTarget.Enabled)Trace.Record(id,"strategy","grapheme");
+            if(CursorTarget.Enabled)Trace.Record(id,"strategy","ctrl_v");
             Trace.Record(id,"trigger",fields[3]);
             Trace.Record(id,"engine",fields[2]);
             Trace.Record(id,"destination",CursorTarget.Enabled?"external":"internal");
-            Trace.Record(id,"method",CursorTarget.Enabled?"unicode":"editor");
+            Trace.Record(id,"method",CursorTarget.Enabled?"paste":"editor");
             return true;
         }
         if(fields is ["interrupt",_]){CursorTarget.Stop(id);return true;}
         if(fields is ["aim",_]){
             CursorTarget.Aim(id);return true;
         }
-        if(fields is ["insert",_,var fragment,var erase]&&fragment.Length<=12000&&int.TryParse(erase,out int count)){
-            CursorTarget.Apply(id,fragment,count);return true;
+        if(fields is ["insert",_,var fragment]){
+            CursorTarget.Apply(id,fragment);return true;
         }
         return false;
     }

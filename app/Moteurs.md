@@ -1,58 +1,53 @@
-# Ma Dictée 0.3.4 · Recette du clavier vocal
+# Ma Dictée 0.3.5 · Windows x64
 
-## Trois minutes avec le DJI
+## Essai quotidien
 
-1. **Première minute.** Choisir le DJI comme entrée dans Windows. Lancer **Ma Dictée MD-003d · Clavier vocal** sur le bureau. Au premier démarrage, Chrome est présélectionné pour la voix et Ma Dictée pour le texte. Le micro est coupé. Chrome Web Speech peut transmettre la voix à un service distant et nécessite généralement Internet. Pour rester en local, choisir Whisper. Si Chrome est absent, l’application propose Whisper. Pour essayer Chrome, accepter le choix puis autoriser le micro dans le compagnon de reconnaissance. Une fois prêt, il se réduit. On peut le retrouver dans les réglages. Dicter une courte phrase en interne.
-2. **Deuxième minute.** En Bascule, détacher la Capsule, choisir **Au curseur** et réduire Studio. Dans un brouillon jetable, saisir « Le train pour Lyon part demain. » et sélectionner Lyon. Cliquer sur le micro, dire « Grenoble », ouvrir le Mini, revenir à la Capsule et arrêter. Garder le champ actif jusqu’au verdict, même après l’arrêt du micro. Contrôler le mot entier, les espaces et la suite de la phrase. Taper une lettre témoin au curseur. Ne rien envoyer.
-3. **Troisième minute.** Revenir à la fin du brouillon, essayer une autre phrase courte. Pour basculer au clavier, choisir Ctrl+Alt+F8, F9 ou F10 dans les réglages de la session et relâcher les touches. Espace reste au champ actif. En mode Maintenir, garder le bouton micro enfoncé, puis relâcher. Revenir explicitement sur **Ma Dictée** et retrouver le texte interne.
+Ouvre **Ma Dictée · ZI**, choisis **Au curseur** et détache la Capsule. Dans un brouillon vide, clique et dicte librement. En Bascule, un clic sur le micro démarre, un autre termine. En Maintenir, garde le bouton enfoncé puis relâche-le. Le Mini peut s’ouvrir pendant la prise. Garde le champ actif jusqu’au verdict.
 
-Les choix de moteur et de destination sont mémorisés. Le champ et le raccourci ne sont jamais repris à la relance. La fermeture d’une alerte ne change pas la destination. Ne pas dicter dans une zone confidentielle.
+**Le collage remplace le contenu du presse-papiers et y laisse le texte copié**, avec les espaces de raccord éventuels. Le système peut conserver cette copie selon ses réglages d’historique et de synchronisation. Ne dicte pas de données confidentielles dans un champ externe. Ma Dictée ne valide ni n’envoie le message.
 
-## Si le résultat surprend
+La destination **Ma Dictée** conserve la saisie dans Studio, le Mini ou la Capsule. Elle ne modifie pas le presse-papiers pendant la prise. Le bouton Copier reste disponible. Les moteurs, les alias, le direct, les commandes internes et l’historique gardent leur fonctionnement habituel.
 
-La frappe avance par graphème. Une longue prise peut prendre plusieurs secondes. Une application peut ignorer ou réécrire des caractères. Une annulation native ne restaure pas systématiquement la sélection initiale. Un changement de cible, de curseur ou une touche maintenue peuvent interrompre l’écriture. Échap pendant la frappe demande l’arrêt de la suite. Les commandes internes et les textes avec retours à la ligne ne sont pas exécutés à l’extérieur.
+## Première ouverture
 
-En cas d’alerte, **vérifier le texte déjà écrit** avant de choisir **Copier la prise**. La copie volontaire contient la prise complète. Ne pas la coller à la suite d’un fragment déjà présent. En cas de panne du secours, copier ou réessayer la sauvegarde avant de quitter. Aucune reprise automatique. Dans Studio, Ctrl+D, ou la poignée du flottant, ouvre le [diagnostic](../docs/diagnostic.md). « Quelque chose n’a pas fonctionné » rassemble deux minutes de contexte technique. My Tickets reste déconnecté.
+Chrome est présélectionné pour la voix, Ma Dictée pour le texte. Le micro est coupé. Chrome Web Speech peut transmettre la voix à un service distant. Il peut demander Internet et une autorisation du micro dans le compagnon de reconnaissance. Celui-ci se réduit quand il est prêt. Pour rester en local, choisir Whisper. Ses modèles sont fournis avec l’installateur. Si Chrome est absent, l’application propose Whisper. Aucun changement de moteur automatique.
 
-- Recette sur CODEX_VM avec `--recette` · `C:\Users\codex\AppData\Local\MaDictee\MD-003d\Logs`.
-- Développement sans argument · `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Profil séparé `%LOCALAPPDATA%\MaDictee\Clavier-Dev-034`.
-- `--essai` crée un profil temporaire distinct. Préserver les journaux utiles avant tout nettoyage.
+Le choix du moteur et de la destination est mémorisé. Le champ et le raccourci global ne sont pas repris à la relance. Le raccourci Ctrl+Alt+F8, F9 ou F10 se règle pour la session. En mode externe, Espace reste au champ actif.
 
-## Compilation Windows x64
+## Vérifier le résultat
 
-Utiliser le SDK .NET 10, les runtimes Desktop et ASP.NET Core 10, PowerShell 7 et WebView2. Chrome est facultatif pour Whisper. Depuis une copie neuve à la racine du dépôt, exécuter dans PowerShell les commandes suivantes.
+- **Inséré** confirme la relecture du fragment, de la position et du voisinage accessibles.
+- **Collage demandé · à vérifier** indique que la demande a été transmise sans preuve suffisante. Relis le brouillon avant toute action.
+- En cas d’écart, de changement de champ ou de copie concurrente, vérifie le texte déjà présent avant **Copier la prise**. Cette copie volontaire porte sur la prise entière. Aucun second collage automatique. Si la sauvegarde échoue, copie la prise ou réessaie la sauvegarde avant de quitter.
+
+Dans Studio, Ctrl+D, ou la poignée du flottant, ouvre le [diagnostic](../docs/diagnostic.md). « Quelque chose n’a pas fonctionné » regroupe deux minutes de contexte technique. Journaux de la version installée sous `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Les données restent dans `%LOCALAPPDATA%\MaDictee\Windows-035`. Désinstaller ne supprime pas ce profil.
+
+## Fabrication privée
+
+Sur Windows x64, utiliser PowerShell 7, le SDK .NET 10 et Inno Setup 7. Depuis une copie neuve, la compilation ordinaire utilise `dotnet build app/MaDictee.csproj -c Release`. Pour éviter de remplacer une sortie utilisée par un ancien lanceur, ajouter `--artifacts-path obj/dev`. Une sortie ordinaire requiert les runtimes .NET Desktop et ASP.NET Core 10, WebView2 et les modèles préparés dans le dossier `models` voisin de l’exécutable.
 
 ```powershell
-dotnet build app/MaDictee.csproj -c Release
-$bin = 'app/bin/Release/net10.0-windows'
-./tests/Verifier-Clavier.ps1 $bin
-./app/Prepare-Models.ps1 -Destination "$bin/models"
-& "$bin/MaDictee.exe" --essai
+./installer/Construire.ps1 -Build obj/MD003e
 ```
 
-La préparation vérifie les empreintes des modèles Whisper base multilingue et Silero. Elle peut nécessiter un téléchargement initial. Sur une machine avec des lanceurs existants, construire dans une nouvelle arborescence avec `--artifacts-path obj/essai` et utiliser `obj/essai/bin/MaDictee/release` comme dossier de sortie.
+Le [script](../installer/Construire.ps1) génère le Setup privé dans ce dossier. Le paquet contient les runtimes .NET x64, Whisper et ses deux modèles contrôlés par empreinte. Les composants Microsoft sont vérifiés par signature lors de la fabrication. L’installation par utilisateur vérifie Visual C++ x64 et WebView2. En leur absence, Visual C++ peut demander une élévation et l’amorceur WebView2 nécessite Internet. Aucun binaire à publier sur GitHub.
 
-## Banc de développement
+## Banc autonome
 
-Sur un bureau de test Windows libre, sans document personnel ouvert dans le Bloc-notes, prévoir une voix de bureau française installée. Les tests de frappe utilisent réellement le premier plan. Ne pas intervenir pendant les séries. Chrome transmet uniquement le WAV synthétique lors du test Web Speech. Le banc et ses injections ne font pas partie de la livraison.
+Bureau de test libre, Google Chrome, Bloc-notes et une voix Windows française. Le banc remplace réellement le presse-papiers, manipule uniquement ses témoins et ne demande aucune préparation du navigateur personnel. Le test Chrome Web Speech transmet uniquement le WAV synthétique au service de reconnaissance. Rejouer chaque scène séparément et lire son code de sortie.
 
 ```powershell
 dotnet build tests/Clavier.csproj -c Release --artifacts-path obj/atelier/run
 ./app/Prepare-Models.ps1 -Destination obj/atelier/models
 powershell.exe -NoProfile -File tests/Voix.ps1 -Destination obj/atelier/samples
 Push-Location obj/atelier/run
-$test = './bin/Clavier/release/Clavier.exe'
-& $test --measure forms 4 1 cadenceForms
-& $test --measure forms default 10 finalForms
-& $test --measure note 4 1 cadenceNote
-& $test --measure note default 10 finalNote
-& $test --scene positive
-& $test --scene board
-& $test --scene tail
-& $test --restart
-& $test --scene whisper
-& $test --scene chrome
-Pop-Location
+try {
+    foreach ($scene in 'startup','browser','rich','fault','note','whisper','chrome') {
+        & ./bin/Clavier/release/Clavier.exe --scene $scene
+        if ($LASTEXITCODE) { throw $scene }
+    }
+    & ./bin/Clavier/release/Clavier.exe --restart
+} finally { Pop-Location }
 ```
 
-Lire chaque code de sortie séparément. Les séries CSV comptent aussi la frappe suivante et le retour à l’état initial. Les scènes board et tail attendent des échecs protégés. Consulter le [rapport](../reports/MD-003d.md) pour le témoin historique et les limites. Après chaque mission, inventorier et fermer uniquement ses propres bancs, vérifier leurs ports, conserver les preuves, journaux et versions utiles puis retirer les fichiers fictifs et sorties temporaires identifiés avec certitude.
+Les résultats restent sous le répertoire de travail du banc. Les témoignages de frappe suivante et d’annulation appartiennent aux tests. Pour les contrôles de régression, compiler `tests/Recette.csproj` dans une arborescence distincte et exécuter `--checks`, `--units`, `--take-edges`, `--md001a` et `--md001c`. Après recette, préserver les journaux utiles et les preuves, puis fermer ses seuls témoins et retirer les sorties de développement identifiées.

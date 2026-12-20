@@ -10,7 +10,7 @@ function speechLabel(){return window.mdSpeech==='audio'?'Audio de test':'Dictée
 function paintVoice(){
   if(!realVoice())return;
   const state=voiceTake?.state;
-  const label={aiming:'Vérification…',committing:'Écriture…',opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
+  const label={aiming:'Vérification…',committing:'Collage…',opening:'Ouverture…',listening:voiceTake?.replace?'Reprise en cours':'À l’écoute',
     closing:'Arrêt…',processing:'Transcription…'}[state];
   if(label)byId('status').textContent=miniEl('miniStatus').textContent=label;
   else if(repeatVoice)byId('status').textContent=miniEl('miniStatus').textContent='Reprise prête';

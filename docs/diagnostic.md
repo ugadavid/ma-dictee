@@ -134,10 +134,10 @@ La file est distincte du journal, sous `Queue\<environnement>\loopback-<port>\qu
 
 Délai HTTP de 2 s, quatre tentatives automatiques au maximum, intervalles de 3, 9 et 27 s à partir du début de chaque essai. Les 4xx sauf 408 et 429 arrêtent les essais. Les autres échecs, les délais et les reçus incohérents sont réessayés. Réessayer réarme explicitement le cycle avec le même UUID. La relance reprend le même échéancier. Le banc local sans authentification est réservé au poste de test isolé. Pas de proxy, de redirection, d’appel My Tickets ni de reprise de cette file par un autre canal.
 
-## Clavier vocal · 0.3.4
+## Au curseur · 0.3.5
 
-Le raccourci de recette écrit sous `%LOCALAPPDATA%\MaDictee\MD-003d\Logs`. Le lancement ordinaire conserve `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D dans Studio ou le menu du flottant ouvre « Où va ma dictée ? ». « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. My Tickets reste déconnecté.
+Le raccourci installé utilise `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Le profil distinct de développement `--recette` écrit sous `%LOCALAPPDATA%\MaDictee\MD-003e\Logs`. Ctrl+D dans Studio ou le menu du flottant ouvre « Où va ma dictée ? ». « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. My Tickets reste déconnecté.
 
-Dans la même opération, suivre `trigger`, `engine`, `destination`, puis en externe `strategy/grapheme`, `method/unicode`, le contrôle du champ, `archive/verified`, la stabilité, les événements acceptés et la progression en unités UTF-16. Les événements acceptés ne prouvent pas l’insertion. Consulter `readback` et la fin. Un refus avant écoute ne crée aucune prise. En cas d’écart, relire la destination avant toute copie volontaire. Une interruption peut précéder le bilan des lots.
+Dans la même opération, suivre `trigger`, `engine`, `destination`, puis en externe `strategy/ctrl_v`, `method/paste`, le contrôle du champ, `archive/verified`, la stabilité et `clipboard/verified`. Un conflit de presse-papiers interdit la demande de collage. `dispatch/requested` confirme la demande à Windows. Vérifier `readback` et la fin. Un résultat inconnu impose une vérification manuelle. L’application ne réessaie jamais automatiquement.
 
-L’historique des prises contient la dictée, les traces techniques n’en contiennent pas. Ne joindre aucun journal brut. [Exemple expurgé](../reports/MD-003d/incident.md) · [Guide de recette](../app/Moteurs.md)
+Les journaux techniques ne contiennent ni le texte du champ, ni celui de la prise, ni la copie. Ne joindre aucun journal brut. [Résultats et exemples expurgés](../reports/MD-003e.md) · [Guide](../app/Moteurs.md)

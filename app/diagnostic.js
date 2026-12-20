@@ -135,7 +135,7 @@ function showDiagnostic(){
       if(realVoice()&&d.destination){
         const {enabled,examined}=d.destination;
           get('Where').hidden=false;
-          get('Route').textContent=enabled?'Au curseur · clavier Unicode Windows':'Ma Dictée · document interne';
+          get('Route').textContent=enabled?'Au curseur · collage Ctrl+V':'Ma Dictée · document interne';
           get('Link').textContent=enabled?(examined==='none'?'Place le curseur dans un champ éditable.':
             examined==='editable'?'Dernier départ dans un champ éditable. Vérifie le résultat dans la cible.':
             'Dernier champ refusé. Vérifie le focus et les droits de saisie.'):'Choisis Au curseur pour écrire ailleurs.';

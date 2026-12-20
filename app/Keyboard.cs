@@ -8,7 +8,7 @@ using static System.Windows.Automation.Text.TextPatternRangeEndpoint;
 
 namespace MaDictee;
 
-// La frappe et les contrôles de premier plan sont distincts des lectures UIA.
+// Le collage et les contrôles de premier plan sont distincts des lectures UIA.
 // Les appels aux fournisseurs d'accessibilité s'exécutent hors de la boucle UI.
 internal static class Keyboard
 {
@@ -43,34 +43,25 @@ internal static class Keyboard
     [StructLayout(LayoutKind.Sequential)] internal struct Input {
         uint type;
         Payload payload;
-        internal Input(char c,bool up){type=1;payload.key=new(){scan=c,flags=up?6u:4u};}
+        internal Input(ushort vk,bool up){type=1;payload.key=new(){virtualKey=vk,flags=up?2u:0u};}
     }
-    internal static Input[]? Prepare(string fragment){
-        if(fragment.Length is 0 or >4096)return null;
-        var batch=new Input[fragment.Length*2];
-        for(int i=0;i<fragment.Length;i++){
-            char c=fragment[i];
-            if(char.IsControl(c)||c is '\u2028' or '\u2029'||
-               char.IsHighSurrogate(c)&&!char.IsSurrogatePair(fragment,i)||
-               char.IsLowSurrogate(c)&&(i==0||!char.IsHighSurrogate(fragment[i-1])))return null;
-            batch[2*i]=new(c,false);
-            batch[2*i+1]=new(c,true);
+    internal static bool Supported(string text){
+        if(text.Length==0)return false;
+        for(int i=0;i<text.Length;i++){
+            if(char.IsControl(text[i])||text[i] is '\u2028' or '\u2029')return false;
+            if(!char.IsSurrogate(text[i]))continue;
+            if(!char.IsSurrogatePair(text,i))return false;
+            i++;
         }
-        return batch;
+        return true;
     }
-    internal static Input[][] Batches(string text,int width){
-        var at=System.Globalization.StringInfo.ParseCombiningCharacters(text);
-        var parts=new List<Input[]>();
-        for(int i=0;i<at.Length;i+=width){
-            var end=i+width<at.Length?at[i+width]:text.Length;
-            parts.Add(Prepare(text[at[i]..end])!);
-        }
-        return parts.ToArray();
+    internal static uint Paste(){
+        Input[] keys=[new(0x11,false),new(0x56,false),new(0x56,true),new(0x11,true)];
+        return SendInput(4,keys,Marshal.SizeOf<Input>());
     }
     internal static bool Escape()=>GetAsyncKeyState(27)<0;
     internal static bool Modifiers()=>GetAsyncKeyState(16)<0||GetAsyncKeyState(17)<0||
         GetAsyncKeyState(18)<0||GetAsyncKeyState(91)<0||GetAsyncKeyState(92)<0;
-    internal static uint Send(Input[] batch)=>SendInput((uint)batch.Length,batch,Marshal.SizeOf<Input>());
     internal static bool Desktop(){
         var h=OpenInputDesktop(0,false,1);
         if(h==0)return false;
@@ -172,6 +163,10 @@ internal static class Keyboard
         }
         var area=new Slice(Around(r,bounds,true,before),selected?r.GetText(40):"",Around(r,bounds,false,20),selected);
         if(Current()!=t)throw new Refusal("changed");
+        // Dans un éditeur vide, UIA peut représenter le contrôle lui-même
+        // par U+FFFC. Cet objet isolé ne doit pas créer une espace de raccord.
+        if(area is {Selected:false,Left:"",Right:"\ufffc"} or {Selected:false,Left:"\ufffc",Right:""})
+            area=new Slice("","","",false);
         return new(t,id,area,r);
     }
 
@@ -180,11 +175,8 @@ internal static class Keyboard
         if(Current()!=initial.Focus)return "unknown";
         var now=Read(initial.Focus,fragment.Length+20);
         if(now.Id!=initial.Id||now.Area is not {} b)return "unknown";
-        if(b==a&&!b.Left.EndsWith(a.Left+fragment,StringComparison.Ordinal))return "pending";
+        if(b==a)return "mismatch";
         if(b.Selected||b.Right!=a.Right)return "mismatch";
-        var expected=a.Left+fragment;
-        if(!b.Left.EndsWith(expected,StringComparison.Ordinal))
-            return expected.StartsWith(b.Left,StringComparison.Ordinal)?"pending":"mismatch";
-        return "verified";
+        return b.Left.EndsWith(a.Left+fragment,StringComparison.Ordinal)?"verified":"mismatch";
     }
 }
