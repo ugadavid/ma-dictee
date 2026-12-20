@@ -43,7 +43,7 @@ internal sealed class Diagnostics : IDisposable
     internal static readonly string[] Results = ["requested","pending","verified","cleared","kept_copy_available",
         "failed","mismatch","conflict","refused","cancelled","restored","accepted","rendered","inserted",
         "uncaught","rejected","unavailable","unchanged","simulating","short","ready",
-        "silence","command","dictation","applied","armed"];
+        "silence","command","dictation","applied","armed","stored_partial"];
 
     private sealed class Operation(string action, string view, long start)
     {

@@ -103,6 +103,7 @@ internal sealed class Voice(SpeechSource source, Diagnostics trace, Action<objec
     readonly SemaphoreSlim device=new(1), inference=new(1);
     Take? current;
     bool disposed;
+    internal bool Idle=>current==null && device.CurrentCount==1;
 
     internal void Command(Guid id,string action)
     {
@@ -197,6 +198,7 @@ internal sealed class Voice(SpeechSource source, Diagnostics trace, Action<objec
             var decoder=await model.WaitAsync(TimeSpan.FromSeconds(20),token);
             token.ThrowIfCancellationRequested();
             phase="open";
+            trace.Record(id,"permission","windows");
             trace.Record(id,"open","pending");
             await Capture(t,token);
             token.ThrowIfCancellationRequested();

@@ -122,8 +122,9 @@ function insertTake(phrase,plan=null) {
   }};
   log(plan?.order?'order':'text',plan?.order?'Ordre appliqué':plan?'Dictée ajoutée':'Phrase d’exemple ajoutée');
   changed();
-  if(!plan?.order)archiveTake(phrase);
+  const archived=plan?.order||archiveTake(phrase);
   const protectedText=flushDraft();
   if(plan)trace(plan.op,'protect',protectedText?'verified':'refused');
+  if(plan&&(!archived||!protectedText))return {result:'stored_partial',expected,caret};
   return {result:plan?.order?'applied':'inserted',expected,caret};
 }

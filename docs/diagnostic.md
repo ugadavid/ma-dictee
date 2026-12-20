@@ -32,6 +32,16 @@ Valider avec le service l’identité par application et par environnement, les 
 
 ## Adaptation Windows de Ma Dictée
 
+### Deux moteurs · MD-002a
+
+Pour la recette actuelle, chercher dans `%LOCALAPPDATA%\MaDictee\MD-002a\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D, le bouton « Quelque chose n’a pas fonctionné », l’aperçu des deux dernières minutes, la copie et le dossier restent accessibles. Aucun transport My Tickets.
+
+Sur l’UUID d’une prise, lire `engine` pour la demande, `link` pour la voie locale ou la liaison et `used` pour le moteur engagé. `permission/windows` signifie que l’accès dépend du pilote Windows. Pour Chrome, `permission/granted` atteste une piste obtenue. `service/ready` puis `capture/ready` distinguent démarrage et audio. Une erreur préalable peut laisser `used` absent. Le premier provisoire produit un seul `interim/ready`. Aucune hypothèse ni mesure de niveau n’est journalisée.
+
+Pour Chrome, `stop/pending` marque la demande, `release/verified` le passage de la piste à l’état terminé, `stop/verified` la fin normale. Après `final`, suivre `decision`, `verify`, `archive` pour une dictée ordinaire, `protect` puis l’unique `finish`. Le résultat `stored_partial` indique une mutation relue avec une sauvegarde incomplète. Regarder aussi l’opération `draft`. Les ordres ne créent pas d’entrée d’historique.
+
+Une interruption peut produire `network`, `no_speech`, `denied`, `absent`, `disconnected`, `stop_timeout`, `open_timeout`, `protocol`, `revision` ou `incomplete`. Si la fin de la piste n’est pas attestée, la capture reste bloquée. Fermer le compagnon dédié et relancer l’application. La liaison attend au maximum 16 s au lancement, 45 s pour une autorisation en cours, 9 s pour l’ouverture de la prise et 6,5 s après arrêt, avec un contrôle toutes les 500 ms. À 150 s la prise Chrome est interrompue avec récupération proposée si du texte est disponible. L’échéance globale du suivi reste de 180 s. [Exemple d’incident expurgé](../reports/MD-002a/incident.md).
+
 ### Dictée locale MD-002
 
 Le profil réutilisable `--recette` place son journal dans `%LOCALAPPDATA%\MaDictee\MD-002\Logs`. Le dossier ordinaire reste `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Ctrl+D et « Quelque chose n’a pas fonctionné » restent disponibles dans les cinq configurations. La recette vocale n’a ni transport ni file My Tickets.

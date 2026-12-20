@@ -17,8 +17,10 @@ internal sealed partial class Studio : Form
     private readonly System.Windows.Forms.Timer pulse = new() { Interval = 500 };
     private string currentView = "mini";
     private readonly Voice? voice;
+    private readonly ChromeVoice? chrome;
     private readonly string speechMode;
-    internal Studio(string profile, string environment = "test", string? logs = null, int port = 0, SpeechSource? speech=null)
+    internal Studio(string profile, string environment = "test", string? logs = null, int port = 0, SpeechSource? speech=null,
+        Action<string>? chromeLauncher=null,int chromePort=ChromeLink.Port)
     {
         this.profile = profile;
         Trace = new(logs ?? Path.Join(profile, "Logs"), environment);
@@ -27,9 +29,12 @@ internal sealed partial class Studio : Form
             transport=new(profile,environment,port==0?BenchAdapter.Port:port);
             Trace.Signal=report=>_ = transport.Enqueue(report);
         }
-        pulse.Tick += (_,_) => { Trace.Sweep(); RefreshDiagnostic(); };
+        pulse.Tick += (_,_) => { chrome?.Pulse();Trace.Sweep(); RefreshDiagnostic(); };
         pulse.Start();
-        if(speech!=null)voice=new(speech,Trace,Reply);
+        if(speech!=null){
+            voice=new(speech,Trace,Reply);
+            chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort);
+        }
         speechMode=speech==null?"simulation":speech.Test?"audio":"local";
         Text = "Ma Dictée · Alpes · "+(speech==null?"Audio simulé":speech.Test?"Audio de test":"Dictée réelle");
         StartPosition = FormStartPosition.CenterScreen;
@@ -41,7 +46,7 @@ internal sealed partial class Studio : Form
         {
             if (e.CloseReason != CloseReason.UserClosing || approved) return;
             e.Cancel = true;
-            voice?.Abort();
+            CancelCapture();
             View.CoreWebView2.PostWebMessageAsString("dock");
         };
         Panel.Deactivate += (_, _) =>
@@ -49,6 +54,20 @@ internal sealed partial class Studio : Form
             if (ready && !approved) View.CoreWebView2.PostWebMessageAsString("blur");
         };
     }
+
+    private void LaunchChrome(string url)
+    {
+        string? browser=new[]{Environment.SpecialFolder.ProgramFiles,Environment.SpecialFolder.ProgramFilesX86,
+            Environment.SpecialFolder.LocalApplicationData}.Select(folder=>
+            Path.Join(Environment.GetFolderPath(folder),"Google","Chrome","Application","chrome.exe")).FirstOrDefault(File.Exists);
+        if(browser==null)throw new FileNotFoundException();
+        var start=new System.Diagnostics.ProcessStartInfo(browser){UseShellExecute=false};
+        foreach(var option in new[]{"--user-data-dir="+Path.Join(profile,"Chrome"),"--no-first-run",
+            "--no-default-browser-check","--window-size=520,380","--app="+url})start.ArgumentList.Add(option);
+        System.Diagnostics.Process.Start(start)?.Dispose();
+    }
+
+    private void CancelCapture(){voice?.Abort();chrome?.Abort();}
 
     protected override async void OnShown(EventArgs e)
     {
@@ -96,6 +115,7 @@ internal sealed partial class Studio : Form
                 {
                     ready = await View.ExecuteScriptAsync("typeof prepareClose==='function' && miniReady && !!editor && !!mMic")=="true";
                     Trace.Record(start,"finish",ready?"interactive":"mismatch",critical:!ready);
+                    if(ready&&chrome!=null)Reply(new{kind="engines"});
                 }
                 catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
                 { Trace.Native(start,ex,true); }
@@ -121,7 +141,7 @@ internal sealed partial class Studio : Form
 
     private void ProcessFault(CoreWebView2ProcessFailedEventArgs a,string source)
     {
-        voice?.Abort();
+        CancelCapture();
         Trace.Record(Trace.Start("runtime",currentView),"finish","failed",source,
             new(a.ProcessFailedKind.ToString(),a.ExitCode.ToString(),[]),a.Reason.ToString(),true);
     }
@@ -169,9 +189,25 @@ internal sealed partial class Studio : Form
             if (fields[0]!="confirm" && fields.Any(v=>v.Length>128)) return;
             if (fields[0]=="trace") { Trace.Accept(fields); return; }
             if (closing) return;
-            if (fields is ["voice",var take,"start" or "stop" or "cancel"] && ready && !showing &&
-                Guid.TryParseExact(take,"D",out var tid) && Trace.IsTake(tid))
-                voice?.Command(tid,fields[2]);
+            if(fields is ["engine","whisper" or "chrome"] && ready&&!showing&&chrome!=null){
+                if(voice!.Idle && chrome.Idle)chrome.Select(fields[1]=="chrome");
+                else Reply(new{kind="occupied"});
+            }
+            else if(fields is ["voice",var take,"start" or "stop" or "cancel","whisper" or "chrome","auto" or "spoken"]
+                && ready&&!showing&&chrome!=null&&Guid.TryParseExact(take,"D",out var tid)&&Trace.IsTake(tid)){
+                bool remote=fields[3]=="chrome";
+                if(fields[2]=="start"){
+                    Trace.Record(tid,"engine",fields[3]);
+                    if(remote!=chrome.Enabled||!voice!.Idle||!chrome.Idle){
+                        Trace.Record(tid,"finish","refused");
+                        Reply(new{kind="voice",id=tid,state="error",cause="busy"});
+                        return;
+                    }
+                    if(!remote){Trace.Record(tid,"link","local");Trace.Record(tid,"used","whisper");}
+                }
+                if(remote)chrome.Command(tid,fields[2],fields[4]=="spoken");
+                else voice!.Command(tid,fields[2]);
+            }
             else if (fields is ["scene",var scene] && Diagnostics.Views.Contains(scene)) currentView=scene;
             else if (fields is ["window",var key,var mode] && attached && mode is "dock" or "mini" or "slim" &&
                 (key=="" || Guid.TryParseExact(key,"D",out _)))
@@ -198,7 +234,7 @@ internal sealed partial class Studio : Form
     protected override async void OnFormClosing(FormClosingEventArgs e)
     {
         base.OnFormClosing(e);
-        voice?.Abort();
+        CancelCapture();
         if (approved || !ready || e.CloseReason != CloseReason.UserClosing) return;
         e.Cancel = true;
         if (closing) return;
@@ -243,6 +279,7 @@ internal sealed partial class Studio : Form
         if (disposing && !IsDisposed)
         {
             pulse.Dispose();
+            chrome?.Dispose();
             voice?.Dispose();
             Trace.Shutdown();
             Trace.Dispose();

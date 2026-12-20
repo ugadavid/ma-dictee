@@ -20,6 +20,11 @@ internal static partial class Program
         string[] diagnostic = ["studio-restart","reopen","mini-restart","reopen","floating","reopen",
             "manual","fault","access","degraded","burst"];
         Directory.CreateDirectory(Output);
+        if(args is ["--sonde"])return TestDesktop.Run("probe",Guid.NewGuid().ToString(),Output);
+        if(args is ["--compagnon"])return TestDesktop.Run("companion",Guid.NewGuid().ToString(),Output);
+        if(args is ["--chrome"])return RunDual(["chrome-live","chrome-views"]);
+        if(args is ["--lecture"])return RunDual(["chrome-reading"]);
+        if(args is ["--md002a"])return RunDual(["duo","duo-again","segments","interruptions","proof"]);
         if(args is ["--md002"])return SpeechSuite();
         if (args is ["--md001c"]) return TakeSuite();
         if (args is ["--take-edges"]) return TakeEdges();
@@ -39,13 +44,14 @@ internal static partial class Program
             return failed == 0 ? 0 : 1;
         }
         if (args.Length != 2 || !Guid.TryParseExact(args[1], "D", out var profileId) ||
-            !(original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
+            !(args[0] is "probe" or "companion" || DualPhases.Contains(args[0]) || original.Contains(args[0]) || patch.Contains(args[0]) || diagnostic.Contains(args[0]) ||
               TakePhases.Contains(args[0]) || SpeechPhases.Contains(args[0]) || EdgePhases.Contains(args[0]))) return 2;
         using var log = new StreamWriter(Path.Combine(Output, $"{profileId}-{args[0]}.txt")) { AutoFlush = true };
         Console.SetOut(log);
         Console.SetError(log);
         Application.SetHighDpiMode(HighDpiMode.PerMonitorV2);
         Application.EnableVisualStyles();
+        if(args[0]=="probe")return Probe(args[1]);
         string profile=Path.Combine(Output, profileId.ToString());
         if (args[0]=="degraded")
         {
@@ -53,8 +59,12 @@ internal static partial class Program
             File.WriteAllText(Path.Join(profile,"Logs"),"");
         }
         using var receiver=args[0] is "manual" or "privacy-take"?new Receiver(Path.Join(profile,"receipts")):null;
-        main = new Studio(profile,port:receiver?.Port??0,speech:SpeechPhases.Contains(args[0])?Fixture(args[0]):null);
+        main = args[0].StartsWith("chrome-")?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:LaunchTest,chromePort:48930):
+            args[0]=="companion"?new Studio(profile,speech:Fixture("local-view"),chromePort:48932):
+            DualPhases.Contains(args[0])?new Studio(profile,speech:Fixture(args[0]),chromeLauncher:a=>pair=a,chromePort:48931):
+            new Studio(profile,port:receiver?.Port??0,speech:SpeechPhases.Contains(args[0])?Fixture(args[0]):null);
         if (args[0] != "resume") main.ClientSize = new Size(929, 973);
+        Process? webProcess=null;
         main.Shown += async (_, _) =>
         {
             try
@@ -62,7 +72,10 @@ internal static partial class Program
                 for (int i = 0; i < 150 && (main.View.CoreWebView2 == null ||
                     await main.View.ExecuteScriptAsync("typeof prepareClose") != "\"function\""); i++)
                     await Task.Delay(100);
-                Console.WriteLine($"{Screen.AllScreens.Length} écran(s), {main.DeviceDpi} dpi, {main.View.CoreWebView2!.Environment.BrowserVersionString}");
+                var core=main.View.CoreWebView2??throw new InvalidOperationException("Initialisation de WebView2 non confirmée");
+                if(args[0] is "pending-take" or "duo" or "audio" || args[0].StartsWith("take-"))
+                    webProcess=Process.GetProcessById((int)core.BrowserProcessId);
+                Console.WriteLine($"{Screen.AllScreens.Length} écran(s), {main.DeviceDpi} dpi, {core.Environment.BrowserVersionString}");
                 if (args[0] == "interrupt")
                 {
                     await Seed();
@@ -71,6 +84,11 @@ internal static partial class Program
                     Process.GetCurrentProcess().Kill();
                 }
                 else if (args[0] == "resume") await Verify();
+                else if (args[0]=="chrome-live") await Live();
+                else if (args[0]=="companion")await LaunchOnly();
+                else if (args[0]=="chrome-views") await LiveViews();
+                else if (args[0]=="chrome-reading")await CompareReading();
+                else if (DualPhases.Contains(args[0]))await CheckDual(args[0]);
                 else if (SpeechPhases.Contains(args[0])) await CheckSpeech(args[0]);
                 else if (TakePhases.Contains(args[0])) await VerifyTake(args[0]);
                 else if (EdgePhases.Contains(args[0])) await VerifyEdges(args[0],receiver,profile);
@@ -85,6 +103,11 @@ internal static partial class Program
             finally { main.Dispose(); Application.ExitThread(); }
         };
         Application.Run(main);
+        // Le prochain processus de recette réutilise le profil sur un AUTRE bureau.
+        // Laisser WebView2 libérer ce profil avant de quitter le bureau de test.
+        if(webProcess!=null){
+            using(webProcess)webProcess.WaitForExit(4500);
+        }
         return result;
     }
 

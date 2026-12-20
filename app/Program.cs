@@ -26,7 +26,7 @@ internal static class Program
         bool simulate=args is ["--simulation"] or ["--banc"];
         if(args is ["--simulation"] or ["--recette"])
         {
-            profile=Path.Combine(local,"MaDictee",simulate?"MD-002-simulation":"MD-002");
+            profile=Path.Combine(local,"MaDictee",simulate?"MD-002a-simulation":"MD-002a");
             environment="trial";
             logs=null;
         }

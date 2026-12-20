@@ -51,7 +51,7 @@ internal static partial class Program
         public void Dispose(){}
     }
     static SpeechSource Fixture(string phase)=>new(()=>new Input(),()=>phase switch {
-        "audio" or "audio-orders" or "local-view"=>new LocalWhisper(Path.Join("..","models")),
+        "audio" or "audio-orders" or "local-view" or "chrome-live" or "chrome-reading" or "duo"=>new LocalWhisper(Path.Join("..","models")),
         "missing"=>new LocalWhisper("inexistant"),
         _=>new Controlled()
     },phase!="local-view");

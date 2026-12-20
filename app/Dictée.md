@@ -1,5 +1,7 @@
 # Préparer la dictée locale sous Windows
 
+Ce guide décrit la livraison MD-002. Pour la version courante, suivre [MD-002a, choix du moteur](Moteurs.md), notamment pour le profil, les dépendances et les parcours de recette. Les modèles et leur préparation restent identiques.
+
 Windows 11 x64 avec AVX2, .NET 10 Desktop, SDK .NET 10, PowerShell 7 et WebView2 sont ceux du banc. Aucun service à lancer. Le premier téléchargement demande un accès HTTPS à NuGet et Hugging Face. Les commandes suivantes partent de la racine d’un clone propre, dans PowerShell 7. Choisir un répertoire de sortie neuf si une ancienne version tourne encore.
 
 ```powershell

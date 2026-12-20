@@ -71,7 +71,7 @@ function detach() {
   host(['window',op?.id || '',format]);
   host(['scene',scene()]);
   mMic.focus({preventScroll:true});
-  flash('Fenêtre détachée');
+  if(!realVoice())flash('Fenêtre détachée');
 }
 
 let grip;

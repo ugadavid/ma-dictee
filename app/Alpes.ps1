@@ -81,6 +81,7 @@ Replace-AlpsText "localStorage.setItem(storagePrefix+id,JSON.stringify(record));
 Replace-AlpsText "}catch{error.textContent='Stockage local indisponible ou plein." "}catch(e){trace(op,'finish',e?.name==='Mismatch'?'mismatch':'failed',e);error.textContent='Stockage local indisponible ou plein."
 Replace-AlpsText "current=record;dirty=false;finishDraft();" "current=record;dirty=false;finishDraft();trace(op,'finish','verified');"
 Replace-AlpsText "catch{report('Historique indisponible." "catch(e){trace(simulation,'archive','failed',e);report('Historique indisponible."
+Replace-AlpsText "storeRow(takePrefix,take,100);" "storeRow(takePrefix,take,100);verifyRow(takePrefix+take.id,take);if(realVoice())trace(simulation,'archive','verified');return true;"
 Replace-AlpsText "await win.navigator.clipboard.writeText(source.value)" "await copyText(win,inside&&takeRecovery?takeRecovery.document.text:source.value)"
 Replace-AlpsText "await navigator.clipboard.writeText(" "await copyText(window,"
 Replace-AlpsText "function resumeDraft(item){" "function resumeDraft(item){const op=request('open');"
@@ -97,5 +98,6 @@ Replace-AlpsText 'function updateClock(){' 'function updateClock(){if(realVoice(
 Replace-AlpsText "byId('tryTake').hidden=!takes;" "byId('tryTake').hidden=realVoice()||!takes;"
 Replace-AlpsText "miniEl(name).disabled=!editor.value||recording;" "miniEl(name).disabled=!editor.value||recording;paintVoice();"
 Replace-AlpsText 'duration:Math.max(1,Math.round((Date.now()-takeStart)/1000))' 'duration:realVoice()?elapsed:Math.max(1,Math.round((Date.now()-takeStart)/1000))'
-Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
+Replace-AlpsText '</style>' ((Get-Content -Raw "$PSScriptRoot/engine.css") + '</style>')
+Replace-AlpsText 'offerDraft();' ("offerDraft();`n" + (Get-Content -Raw "$PSScriptRoot/french.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/engine.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/voice.js") + "`n" + (Get-Content -Raw "$PSScriptRoot/diagnostic.js"))
 Set-Content -LiteralPath $Destination -Value $html -Encoding utf8NoBOM -NoNewline

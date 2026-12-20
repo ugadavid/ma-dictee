@@ -1,10 +1,16 @@
 # Ma Dictée pour Windows · Alpes
 
+## Choisir Whisper ou Chrome · MD-002a
+
+[Guide de recette, permissions et compilation](Moteurs.md) · [Rapport et mesures](../reports/MD-002a.md)
+
+La version actuelle démarre sur Whisper en profil vierge. Chrome · Web Speech est facultatif et peut envoyer la voix à distance. Son aperçu évolue pendant la prise. La bascule se trouve dans Studio ou sous le niveau sonore du Mini et de la Capsule. Le profil de recette MD-002a est indépendant de MD-002. Depuis cette version, la compilation et le lancement nécessitent aussi le runtime ASP.NET Core 10.
+
 ## Dictée française locale · MD-002
 
 [Préparer les modèles et lancer la recette](Dictée.md) · [Rapport illustré et mesures](../reports/MD-002.md)
 
-Le lancement ordinaire, `--recette` et `--essai` utilisent la dictée locale. Le lecteur reste simulé. Pour rejouer la maquette avec les phrases d’exemple, utiliser `--simulation`. Les sections suivantes décrivent aussi les bancs des missions précédentes.
+Dans la version historique MD-002, le lancement ordinaire, `--recette` et `--essai` utilisent la dictée locale. Le lecteur reste simulé. Pour rejouer la maquette avec les phrases d’exemple, utiliser `--simulation`. Les sections suivantes décrivent aussi les bancs des missions précédentes.
 
 [Mission](../missions/MD-001.md) · [Rapport et captures](../reports/MD-001.md) · [Correctif MD-001a](../reports/MD-001a.md)
 

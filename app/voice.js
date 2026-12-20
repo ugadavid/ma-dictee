@@ -22,6 +22,7 @@ function paintVoice(){
     button.setAttribute('aria-label',button.title);
   }
   for(const box of [byId('rail'),mini])box.classList.toggle('live',state==='listening');
+  paintEngines();
 }
 
 function protectGestures(win){
@@ -47,30 +48,42 @@ function cancelVoice(){
   if(!realVoice())return;
   repeatVoice=null;
   if(!voiceTake)return;
-  host(['voice',voiceTake.op.id,'cancel']);
+  sendVoice('cancel');
+  offerInterrupted();
   finishVoice('cancelled','Prise interrompue.');
+}
+function offerInterrupted(){
+  const words=voiceTake.preview;
+  if(!words)return;
+  visibleTimeout(()=>{
+    const offer=()=>recoverVoice(words,'Prise interrompue · aucun ordre exécuté');
+    const diagnostic=byId('diagnostic');
+    if(diagnostic.open)diagnostic.addEventListener('close',offer,{once:true});
+    else offer();
+  },150);
 }
 function startVoice(){
   if(voiceTake||byId('diagnostic').open)return;
+  if(engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
   const op=request('take');
   if(!op)return voiceNote('Micro indisponible.');
   stop();
   const replace=repeatVoice&&validVoice()?lastVoice:null;
   repeatVoice=null;
-  voiceTake={op,state:'opening',target:takeState(),session:current,aliases:readAliases(),replace};
+  voiceTake={op,engine:engineName,state:'opening',target:takeState(),session:current,aliases:readAliases(),replace};
   recording=true;
   miniEl('miniToast').hidden=true;
   byId('clock').textContent='00:00';
   for(const box of [mini,byId('rail')])box.style.setProperty('--level','.09');
   render();
-  host(['voice',op.id,'start']);
+  sendVoice('start');
 }
 function stopVoice(){
   if(!voiceTake || !recording)return;
   recording=false;
   voiceTake.state='closing';
   render();
-  host(['voice',voiceTake.op.id,'stop']);
+  sendVoice('stop');
 }
 function finishVoice(result,note,error){
   const op=voiceTake.op;
@@ -86,12 +99,12 @@ function validVoice(){
     lastVoice.after===editor.value && undoPoint===lastVoice.undo;
 }
 
-function recoverVoice(words){
+function recoverVoice(words,notice='Texte modifié · dictée à récupérer'){
   const owner=pip?.document||document;
   const dialog=owner.createElement('dialog');
   dialog.className='recoverVoice';
   const label=owner.createElement('span');
-  label.textContent='Texte modifié · dictée à récupérer';
+  label.textContent=notice;
   const copy=owner.createElement('button'),dismiss=owner.createElement('button');
   copy.textContent='Copier la dictée';
   dismiss.textContent='Ignorer';
@@ -116,7 +129,7 @@ function decideVoice(words){
   const {text,start,end}=target.document;
   if(editRevision!==target.revision||session!==current||editor.value!==text||mEditor.value!==text){
     finishVoice('conflict','Texte modifié. Prise écartée.');
-    if(!order)recoverVoice(phrase);
+    recoverVoice(order?words:phrase);
     return;
   }
   let plan;
@@ -152,13 +165,24 @@ function decideVoice(words){
     return finishVoice(outcome.result,null,outcome.error);
   }
   lastVoice=order?null:{session,revision:editRevision,after:outcome.expected,undo:undoPoint,start:plan.start,end:outcome.caret};
-  finishVoice(outcome.result,order?(order==='annule'?'Dictée annulée.':'Effacé · ↶ pour restaurer'):null);
+  finishVoice(outcome.result,outcome.result==='stored_partial'?'Sauvegarde incomplète. Copie ton texte.':
+    order?(order==='annule'?'Dictée annulée.':'Effacé · ↶ pour restaurer'):null);
 }
 
 function receiveVoice(data){
   if(!voiceTake||data?.kind!=='voice'||data.id!==voiceTake.op.id)return;
   const {state,cause}=data, prior=voiceTake.state;
-  if(state==='cancelled')return finishVoice('cancelled','Prise interrompue.');
+  if(state==='preview'&&voiceTake.engine==='chrome'&&['listening','closing'].includes(prior)){
+    voiceTake.preview=(data.stable+' '+data.draft).trim();
+    drawPreview(data.stable,data.draft);
+    return;
+  }
+  if(state==='cancelled'){offerInterrupted();return finishVoice('cancelled','Prise interrompue.')}
+  if(state==='autostop'&&recording){
+    recording=false;voiceTake.state='closing';render();
+    voiceNote('Fin automatique à 150 secondes.');
+    return;
+  }
   if(state==='error'){
     const message={
       model:'Modèle absent ou invalide. Relance Prepare-Models.ps1.',
@@ -167,12 +191,19 @@ function receiveVoice(data){
       open:'Micro indisponible. Vérifie les accès Windows.',
       lost:'Micro interrompu. Vérifie la connexion.',
       busy:'Micro occupé. Réessaie.',
+      chrome:'Vérifie Chrome puis réessaie.',
+      network:'Service vocal Chrome inaccessible.',
+      disconnected:'Liaison Chrome interrompue.',
+      incomplete:'Prise incomplète. Aucun ordre exécuté.',
+      no_speech:'Aucune parole détectée.',
       limit:'Limite de 90 s. Prise écartée.',
       stop_timeout:'Arrêt non confirmé. Réessaie.',
       decode:'Transcription impossible. Réessaie.'
     }[cause]||'Délai dépassé. Réessaie.';
     log('error',message);
-    return finishVoice('failed',message);
+    finishVoice('failed',message);
+    if(data.available)recoverVoice(data.available,'Prise incomplète · aucun ordre exécuté');
+    return;
   }
   if((state==='meter'&&prior==='listening')||(state==='closing'&&prior==='closing')){
     const seconds=Math.floor(data.ms/1000);
@@ -206,9 +237,10 @@ if(realVoice()){
   for(const node of document.querySelectorAll('#help dd,#help p,#miniHelp p')){
     for(const child of node.childNodes)if(child.nodeType===3)child.textContent=child.textContent
       .replace('micro simulé','micro local')
-      .replace(/La maquette simule.*silencieux\./,'La dictée est traitée sur ce PC. Le lecteur reste simulé.')
-      .replace('Une prise d’au moins une seconde ajoute une phrase d’exemple.','Attends « À l’écoute », puis parle. La prise est limitée à 90 secondes.')
+      .replace(/La maquette simule.*silencieux\./,'Whisper traite sur ce PC après relâchement. Chrome affiche les mots en direct et peut envoyer la voix à distance. Le lecteur reste simulé.')
+      .replace('Une prise d’au moins une seconde ajoute une phrase d’exemple.','Attends « À l’écoute », puis parle. Avec Whisper, relâche avant 90 secondes.')
       .replace('Le son reste simulé dans tous les formats.','Seul le lecteur est simulé.');
   }
+  initEngines();
   render();
 }

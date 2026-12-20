@@ -2,6 +2,7 @@
   "train": ["Demain matin, le train pour Lyon partira à huit heures."],
   "marche": ["J’ai acheté trois pommes et une bouteille de lait au marché."],
   "grenoble": ["Les montagnes de Grenoble sont couvertes de neige."],
+  "lecture": ["À Grenoble, le maire va à la mer. Le train part à huit heures et le billet coûte douze euros cinquante."],
   "alias": ["Coucou mon compagnon."],
   "ordre": ["Stop efface mot."],
   "court": ["Stop annule."],

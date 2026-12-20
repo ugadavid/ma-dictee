@@ -1,0 +1,37 @@
+<!doctype html><meta charset="utf-8"><button id="go">Essai</button>
+<script>
+const R=window.SpeechRecognition||window.webkitSpeechRecognition;
+window.steps={available:!!R};
+go.onclick=async()=>{
+  const base=performance.now(), mark=k=>steps[k]??=Math.round(performance.now()-base);
+  try{
+    const r=new R();
+    steps.auto='unspokenPunctuation' in r;
+    r.lang='fr-FR';r.continuous=r.interimResults=true;
+    if(steps.auto)r.unspokenPunctuation=true;
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{autoGainControl:false,noiseSuppression:false,echoCancellation:false}});
+    const [track]=stream.getAudioTracks();
+    mark('permission');
+    if(!/fake/i.test(track.label)){track.stop();steps.refused=true;return}
+    const close=()=>{track.stop();steps.released=track.readyState==='ended'};
+    track.onended=()=>mark('trackend');
+    for(const name of ['start','audiostart','speechstart','audioend','end','error','result'])
+      r.addEventListener(name,e=>{
+        mark(name);
+        if(name==='end')close();
+        if(name==='error')steps.reason=e.error;
+        if(name==='result'){
+          const all=Array.from(e.results);
+          if(all.some(s=>!s.isFinal))mark('interim');
+          if(all.some(s=>s.isFinal))mark('final');
+          const text=all.map(s=>s[0].transcript).join(' ').trim();
+          steps.match=/les montagnes de grenoble sont couvertes de neige/i.test(text);
+          document.querySelector('output').textContent=text;
+        }
+      });
+    setTimeout(()=>{if(!steps.end){mark('stop');r.stop();close()}},6300);
+    setTimeout(()=>{if(!steps.end)r.abort();close()},10700);
+    r.start(track);
+  }catch(e){steps.failure=e.name}
+};
+</script><output></output>
