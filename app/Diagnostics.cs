@@ -27,7 +27,7 @@ internal sealed class Diagnostics : IDisposable
 {
     internal static readonly Dictionary<string, (string expected, int seconds)> Actions = new()
     {
-        ["registration"]=("verified",4), ["relay"]=("verified",4), ["startup"]=("interactive",20), ["draft"]=("verified",3), ["erase"]=("cleared",4),
+        ["destination"]=("verified",4), ["registration"]=("verified",4), ["relay"]=("verified",4), ["startup"]=("interactive",20), ["draft"]=("verified",3), ["erase"]=("cleared",4),
         ["close"]=("protected",5), ["save"]=("verified",4), ["open"]=("restored",4),
         ["copy"]=("accepted",5), ["detach"]=("visible",4), ["dock"]=("attached",4),
         ["format"]=("rendered",4), ["take"]=("inserted",180), ["runtime"]=("healthy",5),
@@ -155,7 +155,7 @@ internal sealed class Diagnostics : IDisposable
     {
         if (fields.Length != 9 || fields[0]!="trace" || !Guid.TryParseExact(fields[1],"D",out var id) ||
             id==Guid.Empty || !Views.Contains(fields[2]) || !Actions.ContainsKey(fields[3]) ||
-            fields[3] is "startup" or "lifecycle" or "registration" or "relay" || !Steps.Contains(fields[4]) ||
+            fields[3] is "destination" or "startup" or "lifecycle" or "registration" or "relay" || !Steps.Contains(fields[4]) ||
             fields[4] is "shutdown" or "warning" or "webview" or "page" or "dispatch" ||
             !Results.Contains(fields[5])) return false;
         string source = fields[2].StartsWith("floating-") ? "floating" : "js";

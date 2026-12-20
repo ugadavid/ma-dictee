@@ -1,4 +1,20 @@
-# MD-003b · Ouvrir Ma Dictée, dicter, fermer
+# MD-003c · Clavier vocal expérimental
+
+**Recette privée de trois minutes sur CODEX_VM** · [Comparaison et limites](../reports/MD-003c.md)
+
+Utilise des phrases fictives et un brouillon jetable. Vérifie le résultat après chaque arrêt, surtout les premières lettres et les textes longs. La frappe peut être altérée par la cible même lorsque Windows accepte le lot entier. Ne quitte pas le champ avant le résultat.
+
+1. **Première minute.** Lance **Ma Dictée MD-003c · Clavier vocal**. Sur un profil vierge, Whisper et Ma Dictée sont actifs. Choisis Bascule puis **Au curseur**. Détache la Capsule et réduis Studio. Ouvre un brouillon vierge dans ton navigateur habituel, sans extension Ma Dictée active pour la comparaison. Écris « Coucou ! On se retrouve à Lyon demain. » et sélectionne seulement « Lyon ».
+2. **Deuxième minute.** Clique sur le micro de la Capsule. Attends **À l’écoute** puis dis « Grenoble ». Essaie le chevron du Mini et reviens à la Capsule. Arrête avec le carré. Vérifie la phrase entière, la ponctuation reconnue, le curseur et le caractère suivant. N’envoie rien. En cas d’écart, vérifie d’abord ce qui est déjà écrit. **Copier la prise** est volontaire. Fermer une alerte ne change jamais la destination.
+3. **Troisième minute.** Place le curseur en fin de message et ajoute une courte phrase. Pour comparer Chrome, sélectionne le moteur sur la Capsule puis autorise le microphone du compagnon vocal. Il peut transmettre l’audio à distance. Reviens dans le brouillon avant de démarrer. Ferme Ma Dictée puis relance-la. Le choix reste visible, aucune prise ne reprend. Refais un essai après deux minutes de repos si tu veux vérifier le réveil.
+
+Le raccourci facultatif Ctrl+Alt+F8, F9 ou F10 se règle dans les paramètres pour la session. Relâche les touches après chaque geste. Espace reste disponible dans le champ externe. Pendant l’attente de libération des modificateurs, Échap maintenu annule la frappe. En mode Maintenir, garde le pointeur sur le micro jusqu’au relâchement. Les commandes de modification restent internes. Les retours à la ligne et caractères de contrôle exigent une copie volontaire. Au moindre doute sur le champ, replace le curseur et fais une **nouvelle** prise seulement après avoir vérifié le brouillon.
+
+Les prises externes sont archivées localement avant la frappe. Diagnostic reste accessible par la poignée ou Ctrl+D dans Ma Dictée. Le profil de recette est `%LOCALAPPDATA%\MaDictee\MD-003c`, avec les journaux sous `Logs` et le compagnon vocal sur le port local 48940. My Tickets reste déconnecté.
+
+**Retour à MD-003b.** Ferme la 0.3.3, réactive manuellement la 0.3.2 dans Chrome si elle avait été désactivée, actualise l’onglet de test puis lance **Ma Dictée MD-003b · Liaison automatique**. Le clavier expérimental ne modifie aucune déclaration du témoin. Les instructions ci-dessous concernent cette version antérieure.
+
+## MD-003b · Ouvrir Ma Dictée, dicter, fermer
 
 La version 0.3.2 s’ouvre sur **Whisper** dans un profil vierge. La préférence mémorisée peut ouvrir le compagnon Chrome à la relance. Aucun moteur ne démarre le micro à l’ouverture. Aucun remplacement automatique en cas de panne.
 

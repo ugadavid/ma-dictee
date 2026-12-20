@@ -72,11 +72,19 @@ function offerInterrupted(){
     else offer();
   },150);
 }
-function startVoice(){
+function startVoice(trigger){
   if(voiceTake||unsavedTake||byId('diagnostic').open)return;
-  if(engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
+  if(!window.mdKeyboard&&engineName==='chrome'&&chromeState!=='ready')return chooseFromMini();
   const op=request('take');
   if(!op)return voiceNote('Micro indisponible.');
+  if(window.mdKeyboard){
+    trace(op,'gesture',mode);
+    host(['intent',op.id,engineName,trigger==='shortcut'?'shortcut':'button']);
+    if(engineName==='chrome'&&chromeState!=='ready'){
+      trace(op,'finish','unavailable');
+      return chooseFromMini();
+    }
+  }
   clearFeedback();
   stop();
   const replace=!externalMode&&repeatVoice&&validVoice()?lastVoice:null;
@@ -87,7 +95,7 @@ function startVoice(){
   byId('clock').textContent='00:00';
   for(const box of [mini,byId('rail')])box.style.setProperty('--level','.09');
   render();
-  trace(op,'gesture',mode);
+  if(!window.mdKeyboard)trace(op,'gesture',mode);
   if(externalMode)host(['aim',op.id]);else sendVoice('start');
 }
 function stopVoice(){
@@ -159,9 +167,10 @@ function recoverVoice(words,notice='Texte modifié · dictée à récupérer',ou
 function decideVoice(words){
   const {op,target,session,aliases,replace}=voiceTake;
   if(!words.trim())return finishVoice('silence','Aucune parole détectée.');
-  const order=voiceOrder(words);
+  const blocked=window.mdKeyboard&&voiceTake.external&&/[\p{Cc}\u2028\u2029]/u.test(words);
+  const order=blocked?null:voiceOrder(words);
   trace(op,'decision',order?'command':'dictation');
-  const phrase=order?'':frenchWords(words.trim(),aliases,target.document.punct==='spoken');
+  const phrase=blocked?words:order?'':frenchWords(words.trim(),aliases,target.document.punct==='spoken');
   if(voiceTake.external)return resolveExternal(order,phrase);
   const {text,start,end}=target.document;
   if(editRevision!==target.revision||session!==current||editor.value!==text||mEditor.value!==text){

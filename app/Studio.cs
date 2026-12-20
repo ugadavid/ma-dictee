@@ -38,7 +38,12 @@ internal sealed partial class Studio : Form
         pulse.Start();
         Companion=new(Reply,Trace);
         CursorTarget=new(Reply,Trace,Panel);
+#if VOICE_KEYBOARD
+        CursorTarget.Companion=()=>Companion.Handle;
+        CursorTarget.Disarmed+=CancelCapture;
+#else
         CursorTarget.Disarmed+=()=>{CancelCapture();ReleaseShortcut();};
+#endif
         if(speech!=null){
             voice=new(speech,Trace,Reply);
             chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort,state=>Companion.Update(state));
@@ -83,7 +88,9 @@ internal sealed partial class Studio : Form
     protected override async void OnShown(EventArgs e)
     {
         base.OnShown(e);
+#if !VOICE_KEYBOARD
         if(chrome!=null)CursorTarget.Listen();
+#endif
         var start = Trace.Start("startup");
         try
         {
@@ -136,6 +143,9 @@ internal sealed partial class Studio : Form
                 if (!ready && !IsDisposed) CannotStart();
             };
             Trace.Record(start,"page","pending");
+#if VOICE_KEYBOARD
+            await core.AddScriptToExecuteOnDocumentCreatedAsync("window.mdKeyboard=true");
+#endif
             await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.mdSpeech='{speechMode}'");
             if(!IsDisposed)core.Navigate(Page);
         }
@@ -213,9 +223,12 @@ internal sealed partial class Studio : Form
                 && ready&&!showing&&chrome!=null&&Guid.TryParseExact(take,"D",out var tid)&&Trace.IsTake(tid)){
                 bool remote=fields[3]=="chrome";
                 if(fields[2]=="start"){
+#if !VOICE_KEYBOARD
                     Trace.Record(tid,"engine",fields[3]);
                     Trace.Record(tid,"destination",CursorTarget.Enabled?"external":"internal");
+#endif
                     if(CursorTarget.Enabled&&!CursorTarget.Armed(tid)){
+                        Trace.Record(tid,"before_capture","refused",cause:"target_changed");
                         Reply(new{kind="voice",id=tid,state="error",cause="target"});return;
                     }
                     if(remote!=chrome.Enabled||!voice!.Idle||!chrome.Idle){

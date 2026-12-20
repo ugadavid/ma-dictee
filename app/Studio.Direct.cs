@@ -44,9 +44,17 @@ internal sealed partial class Studio
     bool HandleDirect(string[] fields){
         if(fields is ["destination","external" or "internal"]){
             if(!voice!.Idle||chrome?.Idle!=true||CursorTarget.Busy){Reply(new{kind="occupied"});return true;}
+#if VOICE_KEYBOARD
+            if((fields[1]=="external")==CursorTarget.Enabled)return true;
+            var change=Trace.Start("destination");
+            Trace.Record(change,"choice",fields[1]);
+#endif
             ReleaseShortcut();
             if(fields[1]=="external")sessionWatch=WTSRegisterSessionNotification(Handle,0);
             CursorTarget.Enable(sessionWatch);
+#if VOICE_KEYBOARD
+            Trace.Record(change,"finish",fields[1]=="external"&&!sessionWatch?"failed":"verified");
+#endif
             Reply(new{kind="destination",external=sessionWatch,failed=fields[1]=="external"&&!sessionWatch});
             return true;
         }
@@ -59,13 +67,24 @@ internal sealed partial class Studio
             Reply(new{kind="shortcut",ok,key=shortcut});
             return true;
         }
+#if !VOICE_KEYBOARD
         if(fields is ["browser"]){
             if(voice!.Idle&&chrome!.Idle)_=LaunchTarget();
             return true;
         }
+#endif
         if(fields.Length<2||!Guid.TryParseExact(fields[1],"D",out var id))return false;
         if(fields is ["forget",_]){CursorTarget.Cancel(id);return true;}
         if(!Trace.IsTake(id))return false;
+#if VOICE_KEYBOARD
+        if(fields is ["intent",_,"whisper" or "chrome","shortcut" or "button"]){
+            Trace.Record(id,"trigger",fields[3]);
+            Trace.Record(id,"engine",fields[2]);
+            Trace.Record(id,"destination",CursorTarget.Enabled?"external":"internal");
+            Trace.Record(id,"method",CursorTarget.Enabled?"unicode":"editor");
+            return true;
+        }
+#endif
         if(fields is ["aim",_]){
             CursorTarget.Aim(id);return true;
         }
@@ -75,8 +94,10 @@ internal sealed partial class Studio
         return false;
     }
 
+#if !VOICE_KEYBOARD
     async Task LaunchTarget(){
         bool ok=await CursorTarget.Browser.Open();
         Reply(new{kind="browser",ok});
     }
+#endif
 }

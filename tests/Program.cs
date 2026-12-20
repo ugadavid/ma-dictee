@@ -45,6 +45,7 @@ internal static partial class Program
             return TestDesktop.Run("again003",id,Output);
         }
         if(args is ["--witness"])return RunWitness();
+        if(args is ["--compare-a"])return RunDual(["compare-a"]);
         if(args is ["--units"])return RunDual(["units"]);
         if(args is ["--direct" or "--guard" or "--web" or "--liveweb" or "--edges003" or "--code" or "--chatguest" or "--chatlive"])return Main([args[0][2..],Guid.NewGuid().ToString()]);
         if(args is ["--probe003"]){

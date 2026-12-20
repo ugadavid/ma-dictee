@@ -5,6 +5,21 @@ internal static class Program
     [STAThread]
     static void Main(string[] args)
     {
+#if VOICE_KEYBOARD
+        if(args is not ([] or ["--recette"] or ["--essai"]))return;
+        ApplicationConfiguration.Initialize();
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.ThrowException);
+        string local=Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var profile=args is ["--essai"]?Path.Join(Path.GetTempPath(),"MaDictee-"+Guid.NewGuid()):
+            Path.Join(local,"MaDictee",args.Length==0?"Clavier-Dev":"MD-003c");
+        using var main=new Studio(profile,args.Length==0?"development":"trial",
+            args.Length==0?Path.Join(local,"McSkys","Logs","Ma-Dictee"):null,
+            speech:SpeechSource.Local,chromePort:48940);
+        AppDomain.CurrentDomain.UnhandledException+=(_,e)=>{
+            if(e.ExceptionObject is Exception error)main.Fatal(error);
+        };
+        Application.Run(main);
+#else
         if(args.Length>0&&args[0].StartsWith("chrome-extension://",StringComparison.Ordinal)){
             Environment.ExitCode=ChatLink.Relay(args);return;
         }
@@ -46,6 +61,7 @@ internal static class Program
             if (e.ExceptionObject is Exception error) main.Fatal(error);
         };
         Application.Run(main);
+#endif
 #endif
     }
 }

@@ -20,3 +20,24 @@
   [data-voice] #destStudio {position:absolute;left:12px;top:36px;font-size:11px;min-height:18px;padding:0 6px}
   [data-voice] .brand {padding-bottom:18px}
 }
+[data-voice] #destStudio.keyboardRoute,[data-voice] #mini #destChip.keyboardRoute {
+  display:inline-flex;align-items:center;padding:2px;gap:1px;
+  background:color-mix(in srgb,var(--key) 13%,var(--navy));white-space:nowrap
+}
+[data-voice] #destStudio.keyboardRoute button,[data-voice] #mini #destChip.keyboardRoute button {
+  font:inherit;line-height:1.35;color:white;border-radius:12px;padding:3px 8px;
+  background:transparent;opacity:1;min-width:0;min-height:0;height:auto
+}
+[data-voice] #mini #destChip.keyboardRoute button {padding:2px 4px}
+[data-voice] #mini.slim #destChip.keyboardRoute button {padding:1px 2px}
+[data-voice] #destStudio.keyboardRoute button[aria-pressed=true],
+[data-voice] #mini #destChip.keyboardRoute button[aria-pressed=true] {
+  background:var(--key);color:var(--navy)
+}
+[data-voice] #mini.slim #destChip.keyboardRoute button {letter-spacing:-.25px}
+[data-voice] #mini.withKeyboard.slim #engineChip {font:600 11px/17px Manrope}
+[data-voice] #mini.withKeyboard.slim #takeCount {right:42px}
+.keyboardRoute button:hover:enabled {text-decoration:underline}
+[data-voice] #mini.withKeyboard #engineChip {padding:1px 2px}
+[data-voice] #mini.withKeyboard .meter {position:relative}
+[data-voice] #mini.withKeyboard #takeCount {position:absolute;top:0;right:47px;font-size:11px}
