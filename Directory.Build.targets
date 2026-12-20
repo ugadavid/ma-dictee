@@ -1,0 +1,8 @@
+<Project>
+  <!-- Le paquet WebView2 ajoute aussi son adaptateur WPF aux projets WinForms. -->
+  <Target Name="OnlyWinFormsWebView" BeforeTargets="ResolveAssemblyReferences">
+    <ItemGroup>
+      <Reference Remove="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+    </ItemGroup>
+  </Target>
+</Project>

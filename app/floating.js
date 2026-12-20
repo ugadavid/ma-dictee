@@ -1,0 +1,83 @@
+// Seul le document principal possède l'état. La fenêtre auxiliaire reste vide
+// entre deux détachements et reçoit le nœud réel, y compris ses gestionnaires.
+const host = command => window.chrome.webview.postMessage(command);
+let panel = null;
+const unpin = document.createElement('button');
+unpin.id = 'unpin';
+unpin.title = 'Rattacher au carnet';
+unpin.setAttribute('aria-label', unpin.title);
+unpin.innerHTML = byId('quitPalette').innerHTML;
+unpin.onclick = () => redock();
+handle.append(unpin);
+
+function visibleTimeout(action, delay) {
+  const owner = pip || window;
+  const id = owner.setTimeout(action, delay);
+  return () => owner.clearTimeout(id);
+}
+
+function moveMini(parent) {
+  const scroll = mEditor.scrollTop;
+  const {selectionStart, selectionEnd, selectionDirection} = mEditor;
+  parent.append(mini);
+  mEditor.setSelectionRange(selectionStart, selectionEnd, selectionDirection);
+  mEditor.scrollTop = scroll;
+}
+
+function redock() {
+  if (!pip) return;
+  if (recording) endTake();
+  if (pendingDraft) flushDraft();
+  miniTimer?.();
+  miniEl('miniToast').hidden = true;
+  pip = drag = null;
+  moveMini(dock);
+  syncDetach();
+  place();
+  host('dock');
+}
+
+function detach() {
+  if (pip) return redock();
+  if (!panel || panel.closed) {
+    panel = window.open('about:blank', '_blank');
+    if (!panel || panel.closed) return tell('Détachement indisponible.');
+    panel.document.documentElement.lang = 'fr';
+    panel.document.head.append(document.querySelector('style').cloneNode(true));
+    panel.document.body.className = 'popped';
+    panel.document.addEventListener('keydown', miniKeys);
+    panel.document.addEventListener('keyup', miniUp);
+    panel.addEventListener('blur', endTake);
+    panel.setInterval(() => { if (pip) updateClock(); }, 250);
+  }
+  pip = panel;
+  paintTheme(panel.document, themeIndex);
+  moveMini(panel.document.body);
+  syncDetach();
+  mRefresh();
+  host(format);
+  mMic.focus({preventScroll:true});
+  flash('Fenêtre détachée');
+}
+
+let grip;
+handle.addEventListener('pointerdown', e => {
+  if (!pip || e.button !== 0 || e.target.closest('button')) return;
+  grip = [e.clientX, e.clientY];
+  handle.setPointerCapture(e.pointerId);
+});
+// Garder le décalage initial même si plusieurs événements sont livrés ensemble.
+handle.addEventListener('pointermove', e => {
+  if (pip && grip && e.buttons === 1) host(grip);
+});
+handle.addEventListener('pointerup', () => { if (pip && grip) host(grip); });
+handle.addEventListener('lostpointercapture', () => { grip = null; });
+window.chrome.webview.addEventListener('message', e => {
+  if (e.data === 'dock') redock();
+  if (e.data === 'blur') endTake();
+});
+
+function prepareClose() {
+  endTake();
+  return !dirty || discarded || flushDraft();
+}

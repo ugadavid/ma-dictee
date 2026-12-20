@@ -1,0 +1,17 @@
+/* Le contour extérieur et les clics hors silhouette relèvent de la région Windows. */
+.popped .handle .dots { display: flex }
+.popped .handle { cursor: grab }
+.popped #mini .handle { gap: 4px }
+.popped #mini .mBrand { font-size: 16px }
+.popped #mini .mActions { padding: 10px 12px; gap: 6px }
+.popped #mini #toNote { padding-inline: 9px }
+.popped #mini.slim .mTransport { padding-left: 3px }
+.popped #mini.slim .meter::after {
+  content: "Audio simulé";
+  display: block;
+  text-align: center;
+  font-size: 11px;
+  color: #c1d0d6;
+}
+#mini:not(.slim) #unpin { display: none }
+.popped #mini:not(.slim) #unpin { display: inline-flex }

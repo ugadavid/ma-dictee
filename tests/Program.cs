@@ -1,0 +1,228 @@
+using MaDictee;
+using Microsoft.Web.WebView2.Core;
+using System.Diagnostics;
+
+internal static class Program
+{
+    static readonly string Output = Path.GetFullPath("obj/recette");
+    static Studio main = null!;
+    static int result = 1;
+
+    [STAThread]
+    static int Main(string[] args)
+    {
+        Application.SetHighDpiMode(HighDpiMode.PerMonitorV2); Application.EnableVisualStyles();
+        Directory.CreateDirectory(Output);
+        if (args.Length == 0)
+        {
+            string name = Guid.NewGuid().ToString();
+            foreach (string phase in new[] { "interrupt", "resume" })
+            {
+                using var process = Process.Start(new ProcessStartInfo(Environment.ProcessPath!, $"{phase} {name}") {
+                    UseShellExecute = false
+                })!;
+                if (!process.WaitForExit(90000)) { process.Kill(); return 2; }
+                if (phase == "interrupt" && !File.Exists(Path.Combine(Output, name, "ready"))) return 1;
+                if (phase == "resume" && process.ExitCode != 0) return process.ExitCode;
+                Thread.Sleep(1000);
+            }
+            return 0;
+        }
+        main = new Studio(Path.Combine(Output, Guid.Parse(args[1]).ToString()));
+        if (args[0] == "interrupt") main.ClientSize = new Size(929, 973);
+        main.Shown += async (_, _) =>
+        {
+            try
+            {
+                for (int i = 0; i < 150 && (main.View.CoreWebView2 == null ||
+                    await main.View.ExecuteScriptAsync("typeof prepareClose") != "\"function\""); i++)
+                    await Task.Delay(100);
+                Console.WriteLine($"{Screen.AllScreens.Length} écran(s), {main.DeviceDpi} dpi, {main.View.CoreWebView2!.Environment.BrowserVersionString}");
+                if (args[0] == "interrupt")
+                {
+                    await Seed();
+                    File.WriteAllText(Path.Combine(Output, args[1], "ready"), "OK");
+                    Console.Out.Flush();
+                    Process.GetCurrentProcess().Kill();
+                }
+                else await Verify();
+                result = 0;
+            }
+            catch (Exception ex) { Console.Error.WriteLine(ex); }
+            finally { main.Dispose(); Application.ExitThread(); }
+        };
+        Application.Run(main);
+        return result;
+    }
+
+    static async Task Check(string label, string code)
+    {
+        var answer = await main.View.ExecuteScriptAsync("(()=>{try{" + code +
+            "}catch(e){return e.stack}})()");
+        if (answer != "true") throw new Exception($"{label} : {answer}");
+        Console.WriteLine("OK " + label);
+    }
+
+    static async Task Photo(string name)
+    {
+        await Task.Delay(300);
+        using var file = File.Create(Path.Combine(Output, name + ".png"));
+        await main.View.CoreWebView2.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png, file);
+    }
+
+    static async Task Seed()
+    {
+        await Task.Delay(500);
+        await Check("Mini, Minuit, profil vide", """
+            mMic.blur();
+            return themeIndex===4 && format==='mini' && !localStorage.length &&
+              innerWidth===929 && innerHeight===973 && mini.offsetWidth===408 && mini.offsetHeight===352
+            """);
+        await Photo("mini");
+        await Check("Capsule intégrée", "byId('goSlim').click();return format==='slim' && mini.offsetWidth===375 && mini.offsetHeight===76");
+        await Photo("slim");
+        await Check("Studio", "byId('goStudio').click();return format==='studio' && byId('counts').textContent==='13 mots · 53 lettres'");
+        await Photo("studio");
+
+        await Check("Six paysages", "setFormat('mini');place(true);return new Set(mountains).size===6");
+        for (int i = 0; i < 6; i++)
+        {
+            await Check("Thème " + i, $"setTheme({i});return document.documentElement.dataset.tint==='{i}'");
+            await Photo("theme" + i);
+        }
+        await Check("Carnet au curseur, annulation", """
+            setTheme(4);const t=pad.value, a=editor.value;pad.setSelectionRange(2,2);
+            miniEl('toNote').click();const ok=pad.value===t.slice(0,2)+' '+a+t.slice(2);
+            byId('undoNote').click();setFormat('studio');return ok&&pad.value===t&&editor.value===a
+            """);
+        await Task.Delay(3300);
+        foreach (var (button, dialog) in new[] { ("editAliases","aliases"), ("openLog","journal"),
+            ("openSettings","settings"), ("openHelp","help"), ("save","saveBox"), ("open","book"),
+            ("studioTakes","vault"), ("studioStatus","vault") })
+        {
+            await Check(button, $"byId('{button}').click();return byId('{dialog}').open");
+            await Photo(button);
+            await Check("Fermeture", $"byId('{dialog}').close();return true");
+        }
+        await Check("Alias, doublon refusé et sauvegarde", """
+            byId('editAliases').click();aliasRow(['test','Alpes']);aliasRow([' TEST ','Alpes']);
+            byId('aliasForm').requestSubmit();if(!byId('aliasMsg').textContent)return false;
+            byId('aliasRows').lastChild.querySelector('button').click();byId('aliasForm').requestSubmit();
+            return readAliases().at(-1)[1]==='Alpes'
+            """);
+        await Check("Session A, modification", """
+            setTheme(2);editor.value='Source Grenoble';editor.oninput();editor.setSelectionRange(2,6);
+            byId('save').click();byId('title').value='Session A';byId('saveForm').requestSubmit();
+            editor.value+=' en attente';editor.oninput();return dirty&&pendingDraft&&listItems(draftPrefix).length===0
+            """);
+        await Task.Delay(1100);
+        await Check("Secours après inactivité", "return !pendingDraft && listItems(draftPrefix).length===1 && byId('studioStatus').textContent.includes('Secours ·')");
+        await Photo("avant");
+    }
+
+    static async Task Verify()
+    {
+        await Photo("reprise");
+        await Check("Après interruption, thème, alias, session et brouillon distincts", """
+            if(!byId('resumeBox').open)return false;byId('resumeLast').click();
+            return themeIndex===2 && readAliases().at(-1)[1]==='Alpes' && !current &&
+              editor.value==='Source Grenoble en attente' && loadRecords()[0].text==='Source Grenoble'
+            """);
+        await Check("Effacement et restauration", """
+            byId('erase').click();const ok=!editor.value&&listItems(draftPrefix)[0].text==='Source Grenoble en attente';
+            byId('undo').click();return ok&&editor.value==='Source Grenoble en attente'
+            """);
+        await Check("Contexte et recherche des sessions", """
+            restore(loadRecords()[0]);byId('open').click();byId('search').value='grenoble';drawRecords();
+            const ok=byId('records').children.length===1 && editor.selectionStart===2&&editor.selectionEnd===6;
+            byId('search').value='session a';drawRecords();byId('book').close();
+            return ok&&byId('records').children.length===1
+            """);
+        await Check("Copie de session et suppression confirmée", """
+            byId('save').click();byId('title').value='Session B';byId('duplicate').click();
+            if(loadRecords().length!==2)return false;
+            byId('open').click();removeRecord(current);
+            if(!byId('confirm').open||loadRecords().length!==2)return false;
+            byId('yes').click();byId('book').close();
+            return loadRecords().length===1&&loadRecords()[0].name==='Session A'&&editor.value==='Source Grenoble'
+            """);
+        await Check("Maintenir, perte de capture et Échap", """
+            toggleSetting('mode','hold');editor.focus();
+            const send=()=>document.activeElement.dispatchEvent(new KeyboardEvent('keydown',
+               {key:' ',code:'Space',bubbles:true,cancelable:true}));
+            if(!send()||recording)return false;
+            editor.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+            if(document.activeElement!==mic||send()||!recording)return false;
+            mic.dispatchEvent(new PointerEvent('lostpointercapture'));
+            toggleSetting('mode','switch');return !recording
+            """);
+        await Check("Texte long, prise courte ignorée, sélection", """
+            window.original=('La neige fond sur les toits.\n').repeat(400);
+            editor.value=original;editor.oninput();editor.setSelectionRange(5803,5808);editor.scrollTop=6500;
+            beginTake();endTake();setFormat('mini');
+            return !recording&&editor.value===original&&!listItems(takePrefix).length&&mEditor.selectionStart===5803
+            """);
+        await Check("Détachement", "detach();return !!pip && mEditor.ownerDocument===pip.document");
+        await Task.Delay(500);
+        var panel = main.Panel;
+        if (!panel.TopMost || !panel.Visible || panel.Width != panel.LogicalToDeviceUnits(408)) throw new Exception("Mini natif");
+        await Check("Perte de focus du flottant", """
+            miniStart();pip.dispatchEvent(new pip.Event('blur'));return !recording
+            """);
+        await Check("Prise, texte unique et secours immédiat", """
+            setTheme(5);miniStart();takeStart-=2100;miniFinish();setFormat('slim');
+            const t=listItems(takePrefix)[0]; window.afterTake=editor.value;
+            return pip.document.documentElement.dataset.tint==='5' && !pendingDraft &&
+              t.duration===2 && editor.value===original.slice(0,5803)+t.text+original.slice(5808) &&
+              editor.value===mEditor.value && listItems(draftPrefix).filter(r=>r.text===editor.value).length===1
+            """);
+        await Task.Delay(300);
+        main.WindowState = FormWindowState.Minimized;
+        await Task.Delay(400);
+        if (!panel.Visible || !panel.TopMost || panel.Height != panel.LogicalToDeviceUnits(76)
+            || panel.Region!.IsVisible(5, 5) || !panel.Region.IsVisible(30, 30))
+            throw new Exception("Capsule et masque");
+        panel.Close();
+        await Task.Delay(600);
+        if (panel.Visible || main.WindowState == FormWindowState.Minimized) throw new Exception("Rattachement");
+        await Check("Retour, annulation et historique", """
+            if(pip||format!=='slim'||editor.value!==afterTake)return false;
+            setFormat('mini');setFormat('studio');byId('undo').click();
+            return editor.value===original&&editor.selectionStart===5803&&editor.selectionEnd===5808&&
+                editor.scrollTop===6500&&listItems(takePrefix).length===1&&byId('counts').textContent.startsWith('2400 mots')
+            """);
+        await Check("Réinsertion annulable et lecture", """
+            openVault('takes');reinsert(listItems(takePrefix)[0]);if(editor.value===original)return false;
+            byId('undo').click();byId('play').click();const ok=playing&&view.querySelector('.spoken');byId('stop').click();
+            return !!ok&&editor.value===original
+            """);
+        await Check("Deuxième détachement", "setFormat('mini');detach();return !!pip && mEditor.value===original");
+        await Task.Delay(300);
+        await Check("Retour direct Studio", "miniEl('full').click();return !pip && format==='studio' && editor.value===original");
+        await Task.Delay(300);
+        if (panel.Visible) throw new Exception("Studio");
+        await Check("Plafonds et suppressions indépendantes", """
+            for(let i=0;i<105;i++)archiveTake('Essai '+i);
+            for(let i=0;i<12;i++){restore(null);editor.value='Essai '+i;editor.oninput();flushDraft()}
+            if(listItems(takePrefix).length!==100||listItems(draftPrefix).length!==10)return false;
+            openVault('takes');byId('timeline').querySelector('.danger').click();byId('yes').click();
+            if(listItems(takePrefix).length!==99)return false;
+            byId('purge').click();byId('yes').click();byId('vault').close();byId('wipe').click();
+            return !journal.length&&!listItems(takePrefix).length&&listItems(draftPrefix).length===10&&loadRecords().length===1
+            """);
+        await Check("Stockage indisponible", """
+            const write=Storage.prototype.setItem;
+            try{Storage.prototype.setItem=()=>{throw Error('quota')};editor.value+=' !';editor.oninput();
+              return !flushDraft()&&saveFault&&!!byId('studioStatus').dataset.fail
+            }finally{Storage.prototype.setItem=write;flushDraft()}
+            """);
+        main.ClientSize = new Size(640, 660);
+        await Task.Delay(3200);
+        await Photo("compact");
+        main.ClientSize = new Size(1200, 850);
+        main.View.ZoomFactor = 1.25;
+        await Check("Échelle WebView2", "setFormat('mini');place(true);return true");
+        await Photo("zoom");
+        Console.WriteLine(await main.View.ExecuteScriptAsync("[innerWidth,innerHeight,devicePixelRatio]"));
+    }
+}
