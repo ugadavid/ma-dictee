@@ -56,10 +56,11 @@ internal static partial class Checks
         Check(await Js("editor.value='';byId('openHelp').focus();!testKey('?')&&tab()==='introTab'&&!testKey('d',true)")=="true","Présentation et diagnostic");
         await Wait("byId('diagnostic').open");
         Check(await Js("byId('dxMeta').textContent.includes(mdEdition.label)&&byId('dxTarget').textContent.includes('non connecté')")=="true","Ctrl+D et My Tickets");
-        await Js("byId('dxClose').click()");
-        await Wait("!byId('diagnostic').open&&byId('help').open");
+        // Le booléen open change avant l’événement close qui rend la main au pont natif.
+        await Js("byId('diagnostic').addEventListener('close',()=>window.dxReturned=true,{once:true});byId('dxClose').click()");
+        await Wait("window.dxReturned===true&&byId('help').open");
         await Js("document.querySelector('#help footer button').click()");
-        await Wait("!byId('help').open");
+        await Wait("!byId('help').open&&document.activeElement===byId('openHelp')");
         await Js("destination('external')");
         await Wait("externalMode");
         foreach(string key in new[]{"F8","F9","F10"}){

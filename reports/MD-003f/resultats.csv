@@ -1,0 +1,13 @@
+cible,cas,utf16,appels,exact,curseur,copie,suivante,annulations,arret_demande_ms,demande_complet_ms,arret_verdict_ms,verdict
+browser,paragraphe1,167,1,True,True,True,NA,NA,96,47,487,Inséré
+browser,suite1,23,1,True,True,True,True,2,112,31,487,Inséré
+browser,paragraphe2,167,1,True,True,True,NA,NA,112,46,518,Inséré
+browser,suite2,23,1,True,True,True,True,2,127,47,502,Inséré
+browser,paragraphe3,167,1,True,True,True,NA,NA,111,47,486,Inséré
+browser,suite3,23,1,True,True,True,True,2,96,47,502,Inséré
+browser,long,935,1,True,True,True,True,2,96,47,502,Inséré
+browser,alias,22,1,True,True,True,True,2,128,31,487,Inséré
+browser,prix,7,1,True,True,True,True,2,143,47,518,Inséré
+browser,coeur,2,1,True,True,True,True,2,96,78,486,Inséré
+browser,emoji,7,1,True,True,True,True,2,127,47,502,Inséré
+browser,selection,8,1,True,True,True,True,2,96,63,487,Inséré
