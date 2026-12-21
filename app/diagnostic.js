@@ -34,14 +34,11 @@ function showDiagnostic(){
   handle.addEventListener('pointerup',()=>{
     if(dragStart){cancel();timer=visibleTimeout(showDiagnostic,360)}
   });
-  for(const id of ['journal','help','miniHelp']){
-    const b=document.createElement('button');
-    b.className='outline dxEntry';
-    b.textContent='Diagnostic · Ctrl+D';
-    b.onclick=showDiagnostic;
-    if(id==='journal')byId(id).querySelector('header').insertBefore(b,byId('wipe'));
-    else byId(id).querySelector('.scroll').prepend(b);
-  }
+  const entry=document.createElement('button');
+  entry.className='outline dxEntry';
+  entry.textContent='Diagnostic · Ctrl+D';
+  entry.onclick=showDiagnostic;
+  byId('journal').querySelector('header').insertBefore(entry,byId('wipe'));
   const badge=get('Badge'), studioBadge=badge.cloneNode();
   studioBadge.id='dxStudioBadge';
   document.querySelector('.demoBar').after(badge);

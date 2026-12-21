@@ -1,0 +1,9 @@
+Ma Dictée · alpha-0.1.3.5 · Édition personnelle
+Remise privée pour ZI · Windows 11 x64
+
+1. Vérifie les empreintes avec Get-FileHash et SHA256.txt. Ferme Ma Dictée. Lance MaDictee-alpha-0.1.3.5-ZI-Setup.exe depuis ce dossier. Le Setup privé est non signé. En cas de doute sur la provenance ou l’empreinte, arrête-toi.
+2. Suis l’assistant français avec ton compte habituel. La mise à jour remplace la version 0.3.5 même si Windows compare 0.1.3.5 comme un nombre inférieur. Aucune désinstallation préalable. Le profil et les réglages restent sous %LOCALAPPDATA%\MaDictee\Windows-035.
+3. Ouvre « Ma Dictée · ZI » depuis le Bureau ou Démarrer. Appuie sur F1 puis 3. Vérifie alpha-0.1.3.5 et les douze premiers caractères de la source dans Manifeste.json. Échap ferme l’aide. Ctrl+D ouvre le diagnostic local. My Tickets reste déconnecté.
+4. Sur un profil neuf, le micro est coupé et Chrome est présélectionné. Chrome peut transmettre ta voix à distance. Son utilisation nécessite Google Chrome, une autorisation du micro et peut demander Internet. Pour traiter ta voix sur cet ordinateur, choisis Whisper. Les modèles et .NET sont inclus. Si WebView2 manque, sa préparation nécessite Internet. Visual C++ x64 peut demander des droits ou un redémarrage.
+5. Pour écrire dans Studio, choisis Ma Dictée. Pour une autre application, choisis Au curseur, détache la Capsule et clique dans un brouillon vide. Attends « À l’écoute ». À l’arrêt, le collage unique remplace ta copie et laisse le texte dans le presse-papiers. Évite les secrets. Relis le champ avant toute récupération manuelle. Aucun envoi automatique.
+6. Pour retirer l’application, utilise Applications installées dans Windows. Tes données et journaux locaux sont conservés. Le profil et les journaux ne font pas partie de cette remise.

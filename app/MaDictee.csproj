@@ -1,7 +1,19 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <Version>0.3.5</Version>
+    <NAudioVersion>2.2.1</NAudioVersion>
+    <WhisperVersion>1.9.6</WhisperVersion>
+    <Channel>alpha</Channel>
+    <Version>0.1.3.5</Version>
+    <PublicVersion>$(Channel)-$(Version)</PublicVersion>
+    <AssemblyVersion>$(Version)</AssemblyVersion>
+    <FileVersion>$(Version)</FileVersion>
+    <InformationalVersion>$(Version)-$(Channel)</InformationalVersion>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Product>Ma Dictée $(PublicVersion)</Product>
+    <AssemblyTitle>Ma Dictée · Édition personnelle</AssemblyTitle>
+    <ApplicationIcon>..\installer\Marmotte\Windows\MaDictee.ico</ApplicationIcon>
+    <BuiltUtc Condition="'$(BuiltUtc)'==''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))</BuiltUtc>
     <TargetFramework>net10.0-windows</TargetFramework>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
@@ -14,16 +26,38 @@
   </ItemGroup>
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <AssemblyMetadata Include="PublicVersion" Value="$(PublicVersion)" />
+    <AssemblyMetadata Include="BuiltUtc" Value="$(BuiltUtc)" />
+    <AssemblyMetadata Include="Revision" Value="$(Revision)" />
+    <AssemblyMetadata Include="NAudio" Value="$(NAudioVersion)" />
+    <AssemblyMetadata Include="Whisper" Value="$(WhisperVersion)" />
+    <AssemblyMetadata Include="Inno" Value="$(Inno)" />
+    <EmbeddedResource Include="$(ApplicationIcon)" LogicalName="Marmotte.ico" />
+    <Content Include="../installer/Marmotte/Windows/Marmotte-96.png" Link="web/marmotte.png" CopyToOutputDirectory="PreserveNewest" />
     <EmbeddedResource Include="companion.html;companion.js" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
-    <PackageReference Include="NAudio.WinMM" Version="2.2.1" />
-    <PackageReference Include="Whisper.net" Version="1.9.6" />
-    <PackageReference Include="Whisper.net.Runtime" Version="1.9.6" />
+    <PackageReference Include="Microsoft.Web.WebView2" GeneratePathProperty="true" Version="1.0.4370.26" />
+    <PackageReference Include="NAudio.WinMM" Version="$(NAudioVersion)" />
+    <PackageReference Include="Whisper.net" GeneratePathProperty="true" Version="$(WhisperVersion)" />
+    <PackageReference Include="Whisper.net.Runtime" Version="$(WhisperVersion)" />
     <Content Include="$(IntermediateOutputPath)alpes.html" Link="web/index.html" CopyToOutputDirectory="PreserveNewest" />
     <InternalsVisibleTo Include="Recette" />
   </ItemGroup>
+  <ItemGroup>
+    <Content Include="$(PkgMicrosoft_Web_WebView2)/LICENSE.txt" Link="web/WebView2.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="$(PkgWhisper_net)/LICENSE" Link="web/Whisper.txt" CopyToOutputDirectory="PreserveNewest" />
+    <Content Include="Licences.txt" Link="web/Licences.txt" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <Target Name="DeriveAlpes" BeforeTargets="PrepareForBuild">
     <MakeDir Directories="$(IntermediateOutputPath)" />
+    <PropertyGroup>
+      <ApplicationManifest>$(IntermediateOutputPath)MaDictee.manifest</ApplicationManifest>
+    </PropertyGroup>
+    <WriteLinesToFile File="$(ApplicationManifest)" Overwrite="true" Encoding="UTF-8"
+      Lines="&lt;assembly xmlns='urn:schemas-microsoft-com:asm.v1' manifestVersion='1.0'&gt;
+      &lt;assemblyIdentity version='$(Version)' name='MaDictee.app'/&gt;
+      &lt;trustInfo xmlns='urn:schemas-microsoft-com:asm.v3'&gt;&lt;security&gt;&lt;requestedPrivileges&gt;
+      &lt;requestedExecutionLevel level='asInvoker' uiAccess='false'/&gt;
+      &lt;/requestedPrivileges&gt;&lt;/security&gt;&lt;/trustInfo&gt;&lt;/assembly&gt;" />
     <Exec Command="pwsh -NoProfile -File &quot;$(MSBuildProjectDirectory)\Alpes.ps1&quot; &quot;$(IntermediateOutputPath)alpes.html&quot;" />
   </Target>
 </Project>

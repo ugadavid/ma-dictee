@@ -293,13 +293,6 @@ if(realVoice()){
   document.querySelector('.audioTip').textContent='Lecteur simulé';
   byId('miniBack').title='Revenir au mini · '+speechLabel();
   byId('tryTake').onclick=null;
-  for(const node of document.querySelectorAll('#help dd,#help p,#miniHelp p')){
-    for(const child of node.childNodes)if(child.nodeType===3)child.textContent=child.textContent
-      .replace('micro simulé','micro local')
-      .replace(/La maquette simule.*silencieux\./,'Whisper traite sur ce PC après relâchement. Chrome affiche les mots en direct et peut envoyer la voix à distance. Le lecteur reste simulé.')
-      .replace('Une prise d’au moins une seconde ajoute une phrase d’exemple.','Attends « À l’écoute », puis parle. Avec Whisper, relâche avant 90 secondes.')
-      .replace('Le son reste simulé dans tous les formats.','Seul le lecteur est simulé.');
-  }
   initEngines();
   render();
 }

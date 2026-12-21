@@ -1,0 +1,36 @@
+html:has(#help[open]),body:has(#help[open]){overflow:hidden}
+.brand .logo{flex:none;width:33.5px;height:35px;justify-content:center}
+#help{width:min(600px,95vw);max-height:92dvh;border-radius:17px;overflow:hidden}
+#help .modal{height:min(490px,90dvh);max-height:none;padding:0 20px}
+#help :is(header,footer,[role=tablist]){flex:none}
+#help header{height:63px;padding:0;border:none}
+#help h2{font:700 21px 'DM Sans';margin:0}
+#help .iconbtn{font-size:24px;padding:0}
+#help [role=tablist]{display:grid;grid-template-columns:repeat(4,1fr);background:var(--soft);border-radius:9px;padding:2px}
+[data-night] #help [role=tablist]{background:var(--navy)}
+#help button{font:700 15px 'DM Sans';min-height:35px;padding:5px;border-radius:7px;justify-content:center}
+#help [role=tab]{color:var(--ink);min-width:0}
+#help [aria-selected=true]{background:var(--action);color:var(--onAction)}
+#help :focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+#help [role=tabpanel]:focus-visible{outline-offset:-2px}
+#help .scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:0;margin-right:-14px;scrollbar-width:thin}
+#help section{padding:14px 14px 18px 5px;overflow-wrap:anywhere}
+#help h3{font:bold 17px 'DM Sans';margin:16px 0 4px;color:var(--tone)}
+#help h3:first-child{margin-top:3px}
+#help .scroll section p{font:16px/1.35 'DM Sans';color:var(--ink);margin:0 0 12px}
+#help .scroll section .hint,#help footer{color:var(--muted);font:15px/1.35 'DM Sans'}
+#help dl{grid-template-columns:36% minmax(0,1fr);gap:0;margin:0 0 14px;font:15px/1.3 'DM Sans'}
+#help :is(dt,dd){padding:8px 0;border-bottom:1px solid var(--line);margin:0}
+#help dt,#help summary{font-weight:bold;color:var(--tone);padding-right:8px}
+#help summary{padding-block:7px;cursor:pointer}
+#help pre{white-space:pre-wrap;font:14px/1.45 'DM Sans'}
+#help footer{padding:12px 4px;justify-content:space-between}
+#help footer button{width:135px;margin-left:auto}
+@media(max-width:510px){
+ #help .modal{padding:0 14px}
+ #help [role=tablist]{grid-template-columns:1fr 1fr}
+ #help footer span{display:none}
+ #help h2{font-size:18px}
+ #help header{height:50px}
+ #help dl{grid-template-columns:40% minmax(0,1fr);font-size:14px}
+}

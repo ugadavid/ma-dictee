@@ -68,7 +68,7 @@ internal sealed class Diagnostics : IDisposable
     {
         time = clock ?? TimeProvider.System;
         var asm = typeof(Studio).Assembly;
-        Product = new("Ma Dictée","Windows",asm.GetName().Version!.ToString(),asm.ManifestModule.ModuleVersionId,environment);
+        Product = new("Ma Dictée","Windows",Edition.Label,asm.ManifestModule.ModuleVersionId,environment);
         Journal = new(folder, session, time, limits);
     }
 

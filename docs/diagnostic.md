@@ -134,9 +134,9 @@ La file est distincte du journal, sous `Queue\<environnement>\loopback-<port>\qu
 
 Délai HTTP de 2 s, quatre tentatives automatiques au maximum, intervalles de 3, 9 et 27 s à partir du début de chaque essai. Les 4xx sauf 408 et 429 arrêtent les essais. Les autres échecs, les délais et les reçus incohérents sont réessayés. Réessayer réarme explicitement le cycle avec le même UUID. La relance reprend le même échéancier. Le banc local sans authentification est réservé au poste de test isolé. Pas de proxy, de redirection, d’appel My Tickets ni de reprise de cette file par un autre canal.
 
-## Au curseur · 0.3.5
+## Au curseur · alpha-0.1.3.5
 
-Le raccourci installé utilise `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Le profil distinct de développement `--recette` écrit sous `%LOCALAPPDATA%\MaDictee\MD-003e\Logs`. Ctrl+D dans Studio ou le menu du flottant ouvre « Où va ma dictée ? ». « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. My Tickets reste déconnecté.
+La version affichée par Ctrl+D et inscrite dans le journal reprend le libellé public de la construction. Le raccourci installé utilise `%LOCALAPPDATA%\McSkys\Logs\Ma-Dictee`. Le profil distinct de développement `--recette` écrit sous `%LOCALAPPDATA%\MaDictee\MD-003f\Logs`. Ctrl+D dans Studio ou le menu du flottant ouvre « Où va ma dictée ? ». « Quelque chose n’a pas fonctionné » fige les deux minutes précédant le clic. My Tickets reste déconnecté.
 
 Dans la même opération, suivre `trigger`, `engine`, `destination`, puis en externe `strategy/ctrl_v`, `method/paste`, le contrôle du champ, `archive/verified`, la stabilité et `clipboard/verified`. Un conflit de presse-papiers interdit la demande de collage. `dispatch/requested` confirme la demande à Windows. Vérifier `readback` et la fin. Un résultat inconnu impose une vérification manuelle. L’application ne réessaie jamais automatiquement.
 

@@ -31,7 +31,7 @@ internal static partial class Checks
                 Thread.Sleep(900);
                 return Run("resume");
             }
-            if(args is ["--scene","startup" or "note" or "whisper" or "chrome" or "browser" or "fault" or "rich"])return Run(args[1]);
+            if(args is ["--scene","help" or "seed" or "upgrade" or "startup" or "note" or "whisper" or "chrome" or "browser" or "fault" or "rich"])return Run(args[1]);
             return 2;
         }catch(Exception e){Console.Error.WriteLine(e);return 1;}
     }

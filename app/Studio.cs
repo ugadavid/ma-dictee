@@ -11,6 +11,7 @@ internal sealed partial class Studio : Form
     internal readonly WebView2 View = new() { Dock = DockStyle.Fill };
     internal readonly FloatingPanel Panel = new();
     private readonly string profile;
+    private bool helpPanel,helpMin;
     private bool ready, closing, approved, attached;
 
     internal readonly Diagnostics Trace;
@@ -45,6 +46,8 @@ internal sealed partial class Studio : Form
             chrome=new(Trace,Reply,chromeLauncher??LaunchChrome,chromePort,state=>Companion.Update(state));
         }
         speechMode=speech==null?"simulation":speech.Test?"audio":"local";
+        using var icon = typeof(Studio).Assembly.GetManifestResourceStream("Marmotte.ico")!;
+        Icon = Panel.Icon = new Icon(icon, 64, 64);
         Text = "Ma Dictée · Alpes · "+(speech==null?"Audio simulé":speech.Test?"Audio de test":"Dictée réelle");
         StartPosition = FormStartPosition.CenterScreen;
         MinimumSize = new Size(540, 630);
@@ -136,7 +139,9 @@ internal sealed partial class Studio : Form
                 if (!ready && !IsDisposed) CannotStart();
             };
             Trace.Record(start,"page","pending");
-            await core.AddScriptToExecuteOnDocumentCreatedAsync($"window.mdSpeech='{speechMode}'");
+            var info=Edition.Describe(env.BrowserVersionString,Trace.Product.Environment,speechMode);
+            await core.AddScriptToExecuteOnDocumentCreatedAsync(
+                $"window.mdSpeech='{speechMode}';window.mdEdition={JsonSerializer.Serialize(info)};");
             if(!IsDisposed)core.Navigate(Page);
         }
         catch (Exception ex) when (!IsDisposed && ex is not OutOfMemoryException)
@@ -246,6 +251,20 @@ internal sealed partial class Studio : Form
                     Panel.Height==Panel.LogicalToDeviceUnits(mode=="slim"?76:352));
                 Trace.WindowResult(id,dock,fits);
                 if(!dock)Reply(new{kind="panel",mode,fits});
+            }
+            else if(fields is ["help","show"] && ready && !showing){
+                helpPanel=Panel.Visible;
+                helpMin=WindowState==FormWindowState.Minimized;
+                if(helpPanel)Panel.Hide();
+                if(helpMin)WindowState=FormWindowState.Normal;
+                Activate();
+                View.Focus();
+                Reply(new{kind="helpShortcut",key=shortcut});
+            }
+            else if(fields is ["help","return"]){
+                if(helpPanel){Panel.Show(); Panel.Activate(); Panel.View.Focus();}
+                if(helpMin)WindowState=FormWindowState.Minimized;
+                helpPanel=helpMin=false;
             }
             else DiagnosticMessage(fields);
         }

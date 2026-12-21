@@ -6,7 +6,10 @@ AppId=MaDictee-ZI
 AppName=Ma Dictée
 AppVersion={#Version}
 AppVerName=Ma Dictée {#Version}
-VersionInfoVersion={#Version}.0
+VersionInfoVersion={#Number}
+VersionInfoProductVersion={#Number}
+VersionInfoProductTextVersion={#Version}
+VersionInfoProductName=Ma Dictée {#Version}
 DefaultDirName={localappdata}\Programs\MaDictee-ZI
 PrivilegesRequired=lowest
 ArchitecturesAllowed=x64compatible
@@ -19,20 +22,33 @@ OutputBaseFilename=MaDictee-{#Version}-ZI-Setup
 Compression=lzma2/fast
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=Marmotte\Windows\MaDictee.ico
+DisableWelcomePage=no
+DisableFinishedPage=no
+WizardImageFile=Marmotte\Assistant\Alpes-*.png
+WizardSmallImageFile=Marmotte\Assistant\Marmotte-*.png
 CloseApplications=no
 RestartApplications=no
 SetupLogging=no
 [Languages]
 Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
+[Messages]
+SetupWindowTitle=Installation de Ma Dictée · {#Version}
+WelcomeLabel1=Bienvenue dans%nMa Dictée
+WelcomeLabel2=Parlez, vos mots s’écrivent.%n%nCet assistant va installer Ma Dictée sur votre ordinateur.%n%nCliquez sur « Suivant » pour continuer.
 [Files]
 Source: "{#Build}\vc_redist.x64.exe"; Flags: dontcopy
 Source: "{#Build}\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy
-Source: "{#Build}\publish\*"; DestDir: "{app}"; Excludes: "*.pdb,*.xml,\runtimes\win-arm64\*,\runtimes\win-x86\*"; Flags: recursesubdirs ignoreversion
-Source: "{#Build}\models\ggml-base.bin"; DestDir: "{app}\models"; Flags: ignoreversion
-Source: "{#Build}\models\ggml-silero-v5.1.2.bin"; DestDir: "{app}\models"; Flags: ignoreversion
+; Seuls nos deux PE passent de 0.3.5.0 à la nouvelle numérotation.
+Source: "{#Build}\publish\MaDictee.exe"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Build}\publish\MaDictee.dll"; DestDir: "{app}"; Flags: ignoreversion
+Source: "{#Build}\publish\*"; DestDir: "{app}"; Excludes: "\MaDictee.exe,\MaDictee.dll,*.pdb,*.xml,\runtimes\win-arm64\*,\runtimes\win-x86\*"; Flags: recursesubdirs
+Source: "{#Build}\models\ggml-base.bin"; DestDir: "{app}\models"
+Source: "{#Build}\models\ggml-silero-v5.1.2.bin"; DestDir: "{app}\models"
+Source: "compiler:license.txt"; DestDir: "{app}\web"; DestName: "Inno.txt"
 [Icons]
-Name: "{userdesktop}\Ma Dictée · ZI"; Filename: "{app}\MaDictee.exe"; WorkingDir: "{app}"
-Name: "{userprograms}\Ma Dictée · ZI"; Filename: "{app}\MaDictee.exe"; WorkingDir: "{app}"
+Name: "{userdesktop}\Ma Dictée · ZI"; Filename: "{app}\MaDictee.exe"; WorkingDir: "{app}"; IconFilename: "{app}\MaDictee.exe"
+Name: "{userprograms}\Ma Dictée · ZI"; Filename: "{app}\MaDictee.exe"; WorkingDir: "{app}"; IconFilename: "{app}\MaDictee.exe"
 [Code]
 function HasWebView: Boolean;
 var

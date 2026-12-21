@@ -1,0 +1,84 @@
+<dialog id="help" aria-labelledby="helpTitle">
+ <div class="modal">
+  <header><img src="marmotte.png" width="32" height="32" alt=""><h2 id="helpTitle">Aide de Ma Dictée</h2>
+   <button class="iconbtn" data-close aria-label="Fermer l’aide">×</button></header>
+  <div role="tablist" aria-label="Rubriques">
+   <button role="tab" id="introTab" aria-controls="intro">Présentation</button>
+   <button role="tab" id="keysTab" aria-controls="keys">Raccourcis</button>
+   <button role="tab" id="versionTab" aria-controls="version">Version</button>
+   <button role="tab" id="toolsTab" aria-controls="tools">Outils</button>
+  </div>
+  <div class="scroll">
+   <section role="tabpanel" tabindex="0" aria-labelledby="introTab" id="intro">
+    <h3>Dicter dans Ma Dictée</h3>
+    <p>Choisis Bascule et clique sur le micro pour commencer puis pour arrêter. En mode Maintenir, garde le bouton enfoncé.</p>
+    <h3>Dicter au curseur</h3>
+    <p>Choisis Au curseur et dicte librement dans un brouillon vide. À l’arrêt, un seul Ctrl+V colle le texte. Il remplace ta copie précédente et reste dans le presse-papiers.</p>
+    <h3>Choisir un moteur</h3>
+    <p>Whisper travaille sur ce PC. Chrome affiche les mots en direct et peut transmettre ta voix à un service distant.</p>
+    <h3>Travailler à une main</h3>
+    <p>Attends « À l’écoute » avant de parler. Avec Whisper, termine avant 90 secondes. Chrome demande ton accord et peut avoir besoin d’Internet.</p>
+    <p>Dans Studio, tu écris et tu règles le micro. Passe au Mini pour relire le texte ou à la Capsule pour garder les commandes à portée de main. Tu peux déplier la Capsule pendant la prise. Pour écrire ailleurs, détache la Capsule puis clique dans le champ de destination. Rattache-la avec la croix. Déplace le Mini par sa poignée et double-clique sur la barre pour le réduire. Carnet ajoute ta transcription au curseur du carnet d’essai, indépendant et temporaire. Fermer la fenêtre principale quitte Ma Dictée.</p>
+    <p>En destination Ma Dictée, ta voix écrit dans l’éditeur sans toucher au presse-papiers. Utilise Copier quand tu le souhaites. Le lecteur simule la lecture par un surlignage silencieux.</p>
+    <h3>Éviter un doublon</h3>
+    <p>Au curseur, laisse le champ actif jusqu’au résultat. Une sélection peut être remplacée. Évite les champs sensibles et les secrets, car Windows peut conserver ou synchroniser tes copies. Ma Dictée n’envoie pas ton message.</p>
+    <p>« Inséré » confirme la relecture. Si la cible change, si le résultat diffère ou si tu lis « à vérifier », regarde ce qui est déjà écrit. Il n’y a aucun deuxième collage automatique. Utilise Copier la prise ou retrouve son texte dans Prises. Ajoute seulement ce qui manque. Si le secours échoue, réessaie ou copie la prise avant de quitter.</p>
+    <h3>Retrouver tes textes</h3>
+    <p>Enregistre tes sessions à la main. Le bouton Enregistrer permet aussi de les renommer ou d’en faire une copie. Secours conserve jusqu’à dix brouillons automatiques et Prises les cent dernières prises sous forme de texte. Tu peux les gérer séparément.</p>
+    <p>Les alias remplacent des expressions dictées. Ils sont communs aux sessions du profil local. Le journal de Studio reste dans la fenêtre. Pour signaler un souci, ouvre Diagnostic puis « Quelque chose n’a pas fonctionné ». My Tickets est déconnecté.</p>
+    <button class="outline helpDiagnostic">Diagnostic · Ctrl+D</button>
+   </section>
+   <section role="tabpanel" tabindex="0" aria-labelledby="keysTab" id="keys" hidden>
+    <dl>
+     <dt>Espace</dt><dd>Dicter quand le micro interne a le focus</dd>
+     <dt>Échap</dt><dd>Quitter la saisie et revenir au micro</dd>
+     <dt>Ctrl + S</dt><dd>Enregistrer la session ou la nommer</dd>
+     <dt>Ctrl + O</dt><dd>Ouvrir et rechercher tes sessions</dd>
+     <dt>Ctrl + D</dt><dd>Ouvrir le diagnostic</dd>
+     <dt>F1 ou ?</dt><dd>Ouvrir la présentation</dd>
+    </dl>
+    <p class="hint">Au curseur · raccourci de session <b id="sessionKey"></b></p>
+    <p>Dans Confort de lecture, choisis Ctrl + Alt + F8, Ctrl + Alt + F9 ou Ctrl + Alt + F10 pour basculer le micro externe. Espace reste au champ actif. Le raccourci est désactivé au retour en interne et à la relance.</p>
+    <h3>Dans l’aide</h3>
+    <p>1 Présentation · 2 Raccourcis · 3 Version · 4 Outils. Utilise aussi les flèches sur les onglets, Tab pour atteindre le contenu puis les flèches pour défiler. Échap ferme l’aide.</p>
+    <h3>À la voix dans Ma Dictée</h3>
+    <p>Prononce un seul ordre par prise. « Stop, efface mot », « Stop, efface phrase » ou « Stop, efface ligne » supprime le texte visé. « Stop, annule » retire la dernière dictée intacte. « Stop, reprise » prépare son remplacement par la suivante. Ces ordres sont refusés au curseur.</p>
+    <p>En ponctuation dictée, dis par exemple « virgule », « point », « point d’interrogation » ou « à la ligne ». Évite les retours à la ligne au curseur.</p>
+    <button class="outline helpDiagnostic">Quelque chose n’a pas fonctionné · Diagnostic</button>
+   </section>
+   <section role="tabpanel" tabindex="0" aria-labelledby="versionTab" id="version" hidden>
+    <dl>
+     <dt>Version</dt><dd data-info="label"></dd>
+     <dt>Édition</dt><dd>Personnelle</dd>
+     <dt>Construction</dt><dd data-info="date"></dd>
+     <dt>Révision</dt><dd data-info="revision"></dd>
+     <dt>Environnement</dt><dd data-info="system"></dd>
+     <dt>Mode</dt><dd data-info="mode"></dd>
+    </dl>
+    <p class="hint">Ma Dictée · version Windows <span data-info="numeric"></span></p>
+   </section>
+   <section role="tabpanel" tabindex="0" aria-labelledby="toolsTab" id="tools" hidden>
+    <dl>
+     <dt>.NET et WinForms</dt><dd>Application et fenêtres Windows</dd>
+     <dt>WebView2</dt><dd>Interface locale de Ma Dictée</dd>
+     <dt>NAudio</dt><dd>Capture du microphone pour Whisper</dd>
+     <dt>Whisper.net et Silero</dt><dd>Reconnaissance locale et détection de la voix</dd>
+     <dt>Chrome Web Speech</dt><dd>Dictée via le compagnon Chrome</dd>
+     <dt>Inno Setup</dt><dd>Installation et désinstallation</dd>
+    </dl>
+    <h3>Crédits et licences</h3>
+    <p>Les illustrations originales de Ma Dictée associent la marmotte au casque violet et la scène alpine. L’interface Alpes utilise DM Sans, DM Mono, Lora et Manrope sous licence SIL Open Font License.</p>
+    <p>HTML structure les pages, CSS applique les thèmes et JavaScript gère tes gestes. WebView2 de Microsoft les affiche sur ce PC (SDK <span data-info="sdk"></span>, moteur <span data-info="runtime"></span>).</p>
+    <p>.NET <span data-info="dotnet"></span> et Windows Forms <span data-info="forms"></span> font fonctionner les fenêtres. Les API de Windows permettent de suivre le champ actif, de copier le texte et de demander le collage.</p>
+    <p>NAudio <span data-info="naudio"></span> lit le micro Windows. Whisper.net et son moteur natif <span data-info="whisper"></span> utilisent whisper.cpp et le modèle multilingue Whisper Base d’OpenAI au format GGML. Silero VAD 5.1.2 repère les passages parlés.</p>
+    <p>Chrome Web Speech utilise le navigateur de Google installé séparément. Chrome et Windows restent soumis aux conditions de leurs éditeurs. Cette page ne lance aucun moteur vocal.</p>
+    <p>Assistant Inno Setup <span data-info="inno"></span> · Jordan Russell et Martijn Laan.</p>
+    <details data-license="Licences"><summary>Licences MIT et polices SIL OFL</summary></details>
+    <details data-license="Whisper"><summary>Whisper.net · MIT</summary></details>
+    <details data-license="WebView2"><summary>SDK WebView2 · licence Microsoft</summary></details>
+    <details data-license="Inno"><summary>Licence Inno Setup</summary></details>
+   </section>
+  </div>
+  <footer><span>Échap pour revenir à Ma Dictée</span><button class="primary" data-close>Fermer l’aide</button></footer>
+ </div>
+</dialog>

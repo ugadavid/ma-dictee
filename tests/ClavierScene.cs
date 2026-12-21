@@ -128,16 +128,22 @@ internal static partial class Checks
     }
     static int Run(string scene){
         if(scene!="resume")Output=Directory.CreateDirectory(Path.GetFullPath("obj/run-"+Guid.NewGuid())).FullName;
+        if(scene is "seed" or "upgrade")Output=Path.GetFullPath("obj/temoin");
         Console.WriteLine(Path.GetFileName(Output));
         var audio=new SpeechSource(()=>new Sample(),()=>scene=="whisper"?
             new LocalWhisper(Directory.Exists(Path.Join(AppContext.BaseDirectory,"models"))?Path.Join(AppContext.BaseDirectory,"models"):Path.GetFullPath("../models")):new Decoder(),true);
-        using var studio=main=new Studio(Output,speech:scene=="startup"?SpeechSource.Local:audio,chromePort:48941,configureTestBrowser:ChromeSample);
+        using var studio=main=new Studio(Output,speech:scene is "startup" or "help" or "seed" or "upgrade"?SpeechSource.Local:audio,chromePort:48941,configureTestBrowser:ChromeSample);
         int result=1;
         main.Shown+=async (_,_)=>{
             try{
                 await Wait("typeof realVoice==='function'&&realVoice()&&!!mMic",14000);
                 await Js("window.chrome.webview.addEventListener('message',e=>{if(e.data?.state==='final')window.rawTest=e.data.words})");
                 await Task.Delay(450);
+                if(scene is "help" or "seed" or "upgrade"){
+                    await Help(scene);
+                    result=0;
+                    return;
+                }
                 if(scene=="startup"){
                     Check(await Js("!externalMode&&!voiceTake&&engineName==='chrome'&&chromeState==='first'")=="true"&&
                         !main.Trace.Recent.Any(f=>f.Action=="take"),"Chrome présélectionné, destination interne, aucune prise");

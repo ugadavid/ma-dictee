@@ -53,6 +53,7 @@ function detach() {
     }
     watchErrors(panel);
     panel.document.addEventListener('keydown',diagnosticKey,true);
+    panel.document.addEventListener('keydown',helpKey,true);
     panel.document.documentElement.lang = 'fr';
     panel.document.head.append(document.querySelector('style').cloneNode(true));
     panel.document.body.className = 'popped';
