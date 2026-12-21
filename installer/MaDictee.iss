@@ -35,7 +35,8 @@ Name: "fr"; MessagesFile: "compiler:Languages\French.isl"
 [Messages]
 SetupWindowTitle=Installation de Ma Dictée · {#Version}
 WelcomeLabel1=Bienvenue dans%nMa Dictée
-WelcomeLabel2=Parlez, vos mots s’écrivent.%n%nCet assistant va installer Ma Dictée sur votre ordinateur.%n%nCliquez sur « Suivant » pour continuer.
+WelcomeLabel2=Parlez, vos mots s’écrivent.%n%nCet assistant va installer Ma Dictée sur votre ordinateur.
+ClickNext=Cliquez sur « Suivant » pour continuer.
 [Files]
 Source: "{#Build}\vc_redist.x64.exe"; Flags: dontcopy
 Source: "{#Build}\MicrosoftEdgeWebview2Setup.exe"; Flags: dontcopy

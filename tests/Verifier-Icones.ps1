@@ -57,7 +57,7 @@ foreach($item in $entries.GetEnumerator()){
             $source=if($item.Value.EndsWith('.lnk')){$link.TargetPath}else{$item.Value}
             [void][ShellIcon]::PrivateExtractIcons($source,0,$size,$size,[ref]$h,[ref]$id,1,0)
         }
-        if(!$h){throw "Icône manquante $($item.Key) $size"}
+        if($h -eq [IntPtr]::Zero){throw "Icône manquante $($item.Key) $size"}
         $picture=[Drawing.Icon]::FromHandle($h).ToBitmap()
         $y=64*$line+(64-$picture.Height)/2
         $g.DrawImageUnscaled($picture,$x,$y)

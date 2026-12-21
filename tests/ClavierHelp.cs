@@ -53,7 +53,7 @@ internal static partial class Checks
         await Js("testKey('Escape')");
         await Wait("!byId('help').open&&document.activeElement===editor&&editor.selectionStart===1&&editor.selectionEnd===4&&editor.selectionDirection==='backward'");
         Console.WriteLine("OK focus et sélection");
-        Console.WriteLine(await Js("editor.value='';byId('openHelp').focus();[testKey('?'),document.activeElement.id,testKey('d',true)]"));
+        Check(await Js("editor.value='';byId('openHelp').focus();!testKey('?')&&tab()==='introTab'&&!testKey('d',true)")=="true","Présentation et diagnostic");
         await Wait("byId('diagnostic').open");
         Check(await Js("byId('dxMeta').textContent.includes(mdEdition.label)&&byId('dxTarget').textContent.includes('non connecté')")=="true","Ctrl+D et My Tickets");
         await Js("byId('dxClose').click()");
